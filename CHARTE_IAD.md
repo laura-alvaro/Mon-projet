@@ -14,3 +14,9 @@
 
 Propertips (contenus apporteurs d'affaires) : orange `#E27435` en plus du bleu iad.
 Contact : 07 50 40 80 37 · laura.alvaro@iadfrance.fr · @laura.alvaro.iadfrance
+
+## Règles de création (demandées par Laura)
+- Toujours livrer : **un réel MP4 1080x1920 + sa photo de couverture** (texte important dans la zone centrale pour la grille du profil).
+- **Changer de style à chaque création** (seules les couleurs restent fixes). Styles déjà faits : Noël neige/guirlande, appli/texte cinétique, enveloppe + carte, cases à cocher bulles, éditorial magazine (serif italique + capitales, bandes verticales).
+- **À la fin** de chaque réel : Laura en entier (photo détourée) + ses coordonnées (nom, téléphone, mail, Instagram).
+- Le sticker Questions n'existe pas sur les réels : appel à l'action en commentaire.

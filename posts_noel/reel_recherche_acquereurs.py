@@ -159,17 +159,45 @@ l5 = text_layer("ce que vous cherchez.", f3)
 
 def screen3(t):
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); lt = t - 8
-    for l, y, d0 in [(l1, 540, .1), (l2, 635, .3)]:
+    for l, y, d0 in [(l1, 585, .1), (l2, 680, .3)]:
         p = ease_out(prog(lt, d0, .45)); paste(lay, l, 1, W / 2, y + (1 - p) * 40, alpha=p)
-    paste(lay, l3, ease_back(prog(lt, .55, .5)), W / 2, 760, rot=-3)
-    paste(lay, l4, ease_back(prog(lt, 1.3, .5)), W / 2, 920, rot=-2)
-    p = ease_out(prog(lt, 1.55, .45)); paste(lay, l5, 1, W / 2, 1025 + (1 - p) * 40, alpha=p)
+    paste(lay, l3, ease_back(prog(lt, .55, .5)), W / 2, 805, rot=-3)
+    paste(lay, l4, ease_back(prog(lt, 1.3, .5)), W / 2, 960, rot=-2)
+    p = ease_out(prog(lt, 1.55, .45)); paste(lay, l5, 1, W / 2, 1062 + (1 - p) * 40, alpha=p)
     # petite flèche vers la zone du sticker (zone ~1150-1650 laissée vide)
     pa = ease_out(prog(lt, 2.2, .4))
     if pa > 0:
-        d = ImageDraw.Draw(lay); y = 1120 + 12 * math.sin(lt * 4)
+        d = ImageDraw.Draw(lay); y = 1155 + 12 * math.sin(lt * 4)
         d.line([(W / 2 - 30, y - 14), (W / 2, y + 16), (W / 2 + 30, y - 14)], fill=(255, 255, 255, int(230 * pa)), width=9, joint="curve")
     return lay
+
+# ---------- photo + coordonnées (visibles toute la vidéo) ----------
+lau = Image.open("laura_cut2.png").convert("RGBA"); lau = lau.crop(lau.getbbox())
+_s = int(lau.width * .62); _x = int(lau.width * .22)
+AV = 160
+_face = Image.new("RGBA", (AV, AV), (*WHITE, 255)); _face.alpha_composite(lau.crop((_x, 0, _x + _s, _s)).resize((AV, AV), Image.LANCZOS))
+_m = Image.new("L", (AV, AV), 0); ImageDraw.Draw(_m).ellipse([0, 0, AV - 1, AV - 1], fill=255)
+AVATAR = Image.new("RGBA", (AV + 16, AV + 16), (0, 0, 0, 0))
+ImageDraw.Draw(AVATAR).ellipse([0, 0, AV + 15, AV + 15], fill=WHITE)
+ImageDraw.Draw(AVATAR).ellipse([3, 3, AV + 12, AV + 12], outline=CORAL, width=5)
+AVATAR.paste(_face, (8, 8), _m)
+f_nm = font("Inter-ExtraBold.otf", 28)
+NAME = text_layer("Laura Alvaro", f_nm)
+BW, BH = 940, 140
+BAR = Image.new("RGBA", (BW, BH), (0, 0, 0, 0)); _b = ImageDraw.Draw(BAR)
+_b.rounded_rectangle([0, 0, BW - 1, BH - 1], 36, fill=WHITE)
+_b.rounded_rectangle([0, 0, 22, BH - 1], 11, fill=CORAL)
+_f1, _f2 = font("Inter-ExtraBold.otf", 50), font("Inter-SemiBold.otf", 30)
+_t1 = "07 50 40 80 37"; _t2 = "laura.alvaro@iadfrance.fr  ·  @laura.alvaro.iadfrance"
+_b.text(((BW - tw(_t1, _f1)) / 2, 14), _t1, font=_f1, fill=CORAL)
+_b.text(((BW - tw(_t2, _f2)) / 2, 84), _t2, font=_f2, fill=INK)
+
+def identity(im, t):
+    p = ease_back(prog(t, .3, .5))
+    paste(im, AVATAR, p, W - 80 - AV / 2, 250 + AV / 2)
+    paste(im, NAME, 1, W - 80 - AV / 2, 250 + AV + 40, alpha=clamp((t - .5) / .4))
+    pb = ease_out(prog(t, .5, .5))
+    paste(im, BAR, 1, W / 2, 1675 + (1 - pb) * 250, alpha=pb)
 
 def frame(t):
     im = background(t)
@@ -180,6 +208,7 @@ def frame(t):
             lay = fn(t)
             if v < 1: lay.putalpha(lay.getchannel("A").point(lambda x: int(x * v)))
             im.alpha_composite(lay)
+    identity(im, t)
     return im.convert("RGB")
 
 if __name__ == "__main__":

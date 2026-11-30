@@ -308,36 +308,44 @@ def cta_block(im, txt, y, p, maxw=940):
     return y + h
 
 def liste_scene(im, lt, cfg):
-    """Question en gros, puis réponse courte, puis critères révélés un par un, puis appel à l'action."""
-    fQ = font("InterDisplay-Black.otf", 62); fR = font("Inter-ExtraBold.otf", 50)
-    fI = font("Inter-ExtraBold.otf", 50); fS = font("Inter-Medium.otf", 36); fN = font("InterDisplay-Black.otf", 54)
-    y = 650
-    for k, l in enumerate(wrap(cfg["titre"], fQ, 990)):
-        p = ease_out(prog(lt, .4 + k * .15, .45)); ctext(im, y + (1 - p) * 40, l, fQ, WHITE, p); y += 74
+    """Question en gros, puis réponse courte, puis critères révélés un par un, puis appel à l'action.
+    cfg["rythme"] (défaut 1) : >1 = révélations plus espacées (stories plus longues)."""
+    R = float(cfg.get("rythme", 1))
+    # deux gabarits : grand si ça tient, sinon compact ; bloc centré entre 650 et 1540
+    for (q, lq, ri, ii, si, sp, nr) in [(72, 84, 120, 58, 40, 150, 50), (62, 74, 110, 50, 36, 112, 44)]:
+        fQ = font("InterDisplay-Black.otf", q); fR = font("Inter-ExtraBold.otf", 50)
+        fI = font("Inter-ExtraBold.otf", ii); fS = font("Inter-Medium.otf", si); fN = font("InterDisplay-Black.otf", nr + 8)
+        ql = wrap(cfg["titre"], fQ, 990)
+        fC_ = font("Inter-ExtraBold.otf", 44); cl = wrap(cfg["cta"], fC_, 940)
+        hh = len(ql) * lq + 22 + (ri if cfg.get("reponse") else 0) + len(cfg["liste"]) * sp + 14 + len(cl) * 57 + 50
+        if hh <= 890: break
+    y = 650 + max(0, (890 - hh) / 2)
+    for k, l in enumerate(ql):
+        p = ease_out(prog(lt, .4 + k * .15, .45)); ctext(im, y + (1 - p) * 40, l, fQ, WHITE, p); y += lq
     y += 22
     if cfg.get("reponse"):
-        p = ease_back(prog(lt, 2.0, .45))
+        p = ease_back(prog(lt, 1.2 + .8 * R, .45))
         if p > 0:
             w = tw(cfg["reponse"], fR) + 70
             pl = Image.new("RGBA", (int(w), 86), (0, 0, 0, 0)); dp = ImageDraw.Draw(pl)
             dp.rounded_rectangle([0, 0, w - 1, 85], 43, fill=WHITE); dp.text((35, 14), cfg["reponse"], font=fR, fill=CORAL)
             pl = pl.resize((max(1, int(w * p)), max(1, int(86 * p))), Image.BICUBIC).rotate(-2, expand=True, resample=Image.BICUBIC)
             im.alpha_composite(pl, (int(W / 2 - pl.width / 2), int(y + 43 - pl.height / 2)))
-        y += 110
+        y += ri
     for i, it in enumerate(cfg["liste"]):
-        a = 2.7 + i * .9; p = ease_out(prog(lt, a, .45))
+        a = 1.9 + .8 * R + i * .9 * R; p = ease_out(prog(lt, a, .45))
         if p > 0:
             dx = (1 - p) * 140; d = ImageDraw.Draw(im, "RGBA")
-            cx, cy = 110 + dx, y + 46
-            r = 44 * ease_back(prog(lt, a, .45))
+            cx, cy = 110 + dx, y + nr + 2
+            r = nr * ease_back(prog(lt, a, .45))
             if r > 1:
                 d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=CORAL, outline=GOLD, width=4)
                 n = str(i + 1); d.text((cx - tw(n, fN) / 2, cy - fN.size * .62), n, font=fN, fill=WHITE)
-            atext(im, (180 + dx, y + 4), it[0], fI, WHITE, p)
-            if len(it) > 1: atext(im, (182 + dx, y + 64), it[1], fS, GOLD_L, p, shadow=False)
-        y += 112
+            atext(im, (185 + dx, y + 2), it[0], fI, WHITE, p)
+            if len(it) > 1: atext(im, (187 + dx, y + ii * 1.25), it[1], fS, GOLD_L, p, shadow=False)
+        y += sp
     y += 14
-    cta_block(im, cfg["cta"], y, ease_back(prog(lt, 2.7 + len(cfg["liste"]) * .9 + .3, .5)))
+    cta_block(im, cfg["cta"], y, ease_back(prog(lt, 1.9 + .8 * R + len(cfg["liste"]) * .9 * R + .3, .5)))
     return im
 
 # ---------- devinette : porte de Noël -> indices -> la porte s'ouvre -> révélation photo ----------

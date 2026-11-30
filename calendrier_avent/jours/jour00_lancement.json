@@ -1,5 +1,5 @@
-{"jour": 1, "type": "conseil",
- "titre": "Bienvenue dans mon calendrier !",
+{"jour": 0, "type": "lancement",
+ "titre": "Bienvenue dans mon calendrier de l'avent !",
  "texte": ["Chaque jour jusqu'à Noël, j'ouvre une case :", "un conseil, une question ou un bien à vendre autour de Hussigny-Godbrange."],
  "cta": "Abonnez-vous pour ne rien rater",
- "couverture": "Bienvenue dans mon calendrier !"}
+ "couverture": "Le calendrier de l'avent de l'immobilier commence !"}

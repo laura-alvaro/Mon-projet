@@ -198,14 +198,51 @@ def calendar_scene(t, day):
     im.alpha_composite(LOGO, (80, 250))
     return im
 
+def launch_scene(t, day=0):
+    """Lancement : les cases apparaissent en vague, reflet doré sur tout le calendrier, rien ne s'ouvre."""
+    im = background(t)
+    a = ease_out(prog(t, 0, .4))
+    title_a = a
+    ctext(im, 380 + (1 - a) * 40, "LE CALENDRIER DE L'AVENT", font("InterDisplay-Black.otf", 70), WHITE, title_a)
+    ctext(im, 462 + (1 - a) * 40, "de l'immobilier", serif(84), GOLD_L, ease_out(prog(t, .2, .4)))
+    im.alpha_composite(LOGO, (80, 250))
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay, "RGBA")
+    gx1 = GX0 + COLS * DW + (COLS - 1) * GAP; gy1 = GY0 + ROWS * DH + (ROWS - 1) * GAP
+    fa = ease_out(prog(t, .2, .4))
+    d.rounded_rectangle([GX0 - 30, GY0 - 30, gx1 + 30, gy1 + 30], 34, fill=(255, 255, 255, int(38 * fa)), outline=(*GOLD, int(255 * fa)), width=4)
+    im.alpha_composite(lay)
+    for k in range(24):                                  # vague d'apparition (ordre de la grille)
+        n = ORDER[k]; c, r = k % COLS, k // COLS
+        p = ease_back(prog(t, .35 + (c + r) * .09, .4), 2.0)
+        if p <= 0: continue
+        x0, y0, x1, y1 = door_rect(n)
+        # dessine la case dans un petit calque recentré
+        tmp = Image.new("RGBA", (W, H), (0, 0, 0, 0)); draw_door(ImageDraw.Draw(tmp, "RGBA"), n, 1, "closed")
+        piece = tmp.crop((int(x0) - 20, int(y0) - 20, int(x1) + 20, int(y1) + 20))
+        piece = piece.resize((max(1, int(piece.width * p)), max(1, int(piece.height * p))), Image.BICUBIC)
+        im.alpha_composite(piece, (int((x0 + x1) / 2 - piece.width / 2), int((y0 + y1) / 2 - piece.height / 2)))
+    # reflet doré qui balaie le calendrier
+    ps = prog(t, 2.05, .8)
+    if 0 < ps < 1:
+        sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ds = ImageDraw.Draw(sh)
+        x = -400 + ps * (W + 800)
+        ds.polygon([(x, GY0 - 40), (x + 160, GY0 - 40), (x - 240, gy1 + 40), (x - 400, gy1 + 40)], fill=(*GOLD_L, 110))
+        m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).rounded_rectangle([GX0 - 30, GY0 - 30, gx1 + 30, gy1 + 30], 34, fill=255)
+        sh.putalpha(Image.composite(sh.filter(ImageFilter.GaussianBlur(10)).getchannel("A"), Image.new("L", (W, H), 0), m))
+        im.alpha_composite(sh)
+    return im
+
 # ---------- contenu du jour ----------
-LABELS = {"conseil": "LE CONSEIL DU JOUR", "question": "LA QUESTION DU JOUR", "bien": "LE BIEN DU JOUR"}
+LABELS = {"lancement": "C'EST PARTI !", "conseil": "LE CONSEIL DU JOUR", "question": "LA QUESTION DU JOUR", "bien": "LE BIEN DU JOUR"}
 
 def badge(day, sc=1.0):
     s = 170; im = Image.new("RGBA", (s + 40, s + 40), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.rounded_rectangle([20, 20, s + 20, s + 20], 34, fill=CORAL, outline=GOLD, width=6)
-    f = font("InterDisplay-Black.otf", 104 if day < 10 else 88); num = str(day)
-    d.text((20 + s / 2 - TMP.textlength(num, font=f) / 2, 20 + s / 2 - f.size * .62), num, font=f, fill=WHITE)
+    if day == 0:
+        star(d, 20 + s / 2, 20 + s / 2, 62, WHITE)
+    else:
+        f = font("InterDisplay-Black.otf", 104 if day < 10 else 88); num = str(day)
+        d.text((20 + s / 2 - TMP.textlength(num, font=f) / 2, 20 + s / 2 - f.size * .62), num, font=f, fill=WHITE)
     star(d, s + 4, 36, 22, GOLD_L)
     return im
 
@@ -216,7 +253,7 @@ def content_scene(t, cfg, t0):
     if b > 0:
         bd = badge(day); bd = bd.resize((int(bd.width * b * 1.15), int(bd.height * b * 1.15)), Image.BICUBIC)
         im.alpha_composite(bd, (int(W / 2 - bd.width / 2), int(470 - bd.height / 2)))
-    ctext(im, 600, f"JOUR {day}  ·  " + LABELS[cfg["type"]], font("Inter-ExtraBold.otf", 40), GOLD_L, ease_out(prog(lt, .3, .4)))
+    ctext(im, 600, (f"JOUR {day}  ·  " if day else "") + LABELS[cfg["type"]], font("Inter-ExtraBold.otf", 40), GOLD_L, ease_out(prog(lt, .3, .4)))
     if cfg["type"] == "bien":
         return bien_scene(im, lt, cfg)
     # titre (gros) puis texte, révélés ligne par ligne, bloc centré verticalement
@@ -292,7 +329,9 @@ def icon(d, kind, x, y):
 def ending(t, cfg, t0):
     lt = t - t0; im = background(t); day = cfg["jour"]
     im.alpha_composite(LOGO, (80, 250))
-    if day < 24:
+    if day == 0:
+        l1, l2 = "La case n°1", "vous attend dès maintenant"
+    elif day < 24:
         l1, l2 = "Rendez-vous demain", f"pour la case n°{day + 1}"
     else:
         l1, l2 = "Joyeux Noël !", "Merci d'avoir suivi le calendrier"
@@ -321,10 +360,11 @@ def ending(t, cfg, t0):
 T_CONTENT, T_END = 3.2, 11.0
 def frame(t, cfg):
     day = cfg["jour"]
+    scene = launch_scene if day == 0 else calendar_scene
     if t < T_CONTENT:
-        return calendar_scene(t, day).convert("RGB")
+        return scene(t, day).convert("RGB")
     if t < T_CONTENT + .45:                                             # ouverture en cercle depuis la case
-        base = calendar_scene(T_CONTENT - .01, day); new = content_scene(t, cfg, T_CONTENT)
+        base = scene(T_CONTENT - .01, day); new = content_scene(t, cfg, T_CONTENT)
         R = ease_io(prog(t, T_CONTENT, .45)) * 1150
         m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).ellipse([W / 2 - R, H / 2 - R, W / 2 + R, H / 2 + R], fill=255)
         base.paste(new, (0, 0), m); return base.convert("RGB")
@@ -339,13 +379,16 @@ def cover(cfg, path):
     """Couverture : toujours la photo du calendrier, case du jour ouverte et dorée + titre du jour."""
     day = cfg["jour"]; im = background(1.3)
     title_block(im)
-    cal = calendar_layer(day, 1, today_closed=False); d = ImageDraw.Draw(cal, "RGBA")
-    x0, y0, x1, y1 = door_rect(day)
-    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).rounded_rectangle([x0 - 16, y0 - 16, x1 + 16, y1 + 16], 26, fill=(*GOLD_L, 220))
-    cal.alpha_composite(glow.filter(ImageFilter.GaussianBlur(14)))
-    numl, pos = door_open_anim(d, day, 1, .78, 0)
-    if numl: cal.alpha_composite(numl, (int(pos[0]), int(pos[1])))
+    if day == 0:
+        cal = calendar_layer(0, 1)
+    else:
+        cal = calendar_layer(day, 1, today_closed=False); d = ImageDraw.Draw(cal, "RGBA")
+        x0, y0, x1, y1 = door_rect(day)
+        glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(glow).rounded_rectangle([x0 - 16, y0 - 16, x1 + 16, y1 + 16], 26, fill=(*GOLD_L, 220))
+        cal.alpha_composite(glow.filter(ImageFilter.GaussianBlur(14)))
+        numl, pos = door_open_anim(d, day, 1, .78, 0)
+        if numl: cal.alpha_composite(numl, (int(pos[0]), int(pos[1])))
     im.alpha_composite(cal)
     # bandeau titre du jour posé sur le calendrier
     txt = cfg.get("couverture", cfg["titre"])
@@ -355,7 +398,7 @@ def cover(cfg, path):
     db.rectangle([0, 0, W, bh], fill=(*CORAL, 240))
     db.rectangle([0, 0, W, 8], fill=GOLD); db.rectangle([0, bh - 8, W, bh], fill=GOLD)
     im.alpha_composite(band, (0, by))
-    ctext(im, by + 26, f"JOUR {day}  ·  " + LABELS[cfg["type"]], font("Inter-ExtraBold.otf", 34), WHITE, shadow=False)
+    ctext(im, by + 26, (f"JOUR {day}  ·  " if day else "") + LABELS[cfg["type"]], font("Inter-ExtraBold.otf", 34), WHITE, shadow=False)
     for k, l in enumerate(lines): ctext(im, by + 86 + k * 80, l, fT, WHITE)
     im.convert("RGB").save(path)
 

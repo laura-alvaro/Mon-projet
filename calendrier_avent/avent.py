@@ -1,0 +1,376 @@
+#!/usr/bin/env python3
+"""Calendrier de l'avent de l'immobilier - Laura Alvaro (iad). Modèle FIXE pour les 24 jours.
+
+Usage : python3 avent.py jours/jour01.json [--png t1 t2 ...]
+Produit : sorties/jourXX_reel.mp4 + sorties/jourXX_couverture.png
+
+JSON :
+  {"jour": 1, "type": "conseil" | "question" | "bien",
+   "titre": "Texte principal (gros)",
+   "texte": ["ligne ou phrase 1", "phrase 2"],          # conseil / question
+   "cta": "Répondez en commentaire",                    # optionnel
+   "couverture": "Titre court pour la couverture",      # optionnel (sinon titre)
+   # type bien :
+   "photos": ["photos/x.jpg", ...], "bien": {"type": "Maison 5 pièces", "ville": "...", "prix": "289 000 €",
+                                               "details": "120 m² · 4 chambres · terrain 600 m²"}}
+Charte : ../CHARTE_IAD.md (bleu iad, corail, blanc) + touches de Noël (or, vert sapin, paillettes légères).
+"""
+import json, math, os, random, subprocess, sys
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+W, H, FPS, DUR = 1080, 1920, 30, 15.0
+I = "/usr/share/fonts/opentype/inter/"; LS = "/usr/share/fonts/truetype/liberation/"
+def font(n, s): return ImageFont.truetype(I + n, s)
+def serif(s): return ImageFont.truetype(LS + "LiberationSerif-BoldItalic.ttf", s)
+
+BLUE, BLUE_D, BLUE_DD = (109, 178, 237), (89, 154, 220), (46, 100, 172)
+CORAL, WHITE, INK = (224, 115, 95), (255, 255, 255), (38, 78, 128)
+GOLD, GOLD_L, GREEN = (240, 196, 92), (255, 228, 150), (47, 143, 107)
+
+def clamp(x, a=0, b=1): return max(a, min(b, x))
+def prog(t, a, d): return clamp((t - a) / d)
+def ease_out(x): return 1 - (1 - x) ** 3
+def ease_in(x): return x ** 3
+def ease_io(x): return 3 * x * x - 2 * x ** 3
+def ease_back(x, s=1.7):
+    x -= 1; return 1 + (s + 1) * x ** 3 + s * x ** 2
+TMP = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+def tw(s, f): return TMP.textlength(s, font=f)
+def wrap(s, f, maxw):
+    out, cur = [], ""
+    for w in s.split():
+        t = (cur + " " + w).strip()
+        if tw(t, f) <= maxw: cur = t
+        else: out.append(cur); cur = w
+    return out + [cur]
+
+def atext(im, xy, s, f, col, a=1.0, shadow=True):
+    if a <= .01: return
+    w, h = int(tw(s, f)) + 30, int(f.size * 1.4)
+    lay = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    if shadow: d.text((5, 8), s, font=f, fill=(15, 50, 100, 90))
+    d.text((2, 2), s, font=f, fill=(*col[:3], 255))
+    if a < 1: lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a)))
+    im.alpha_composite(lay, (int(xy[0]), int(xy[1])))
+def ctext(im, y, s, f, col, a=1.0, shadow=True, cx=W / 2):
+    atext(im, (cx - tw(s, f) / 2 - 2, y), s, f, col, a, shadow)
+
+def star(d, cx, cy, r, fill):
+    pts = [(cx + (r if i % 2 == 0 else r * .3) * math.cos(i * math.pi / 4 - math.pi / 2),
+            cy + (r if i % 2 == 0 else r * .3) * math.sin(i * math.pi / 4 - math.pi / 2)) for i in range(8)]
+    d.polygon(pts, fill=fill)
+
+# ---------- fond commun : bleu iad + paillettes dorées discrètes + neige légère ----------
+g = Image.linear_gradient("L").resize((W, H))
+BG = Image.composite(Image.new("RGB", (W, H), BLUE_D), Image.new("RGB", (W, H), BLUE), g).convert("RGBA")
+_v = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(_v).ellipse([-300, 300, W + 300, 1500], fill=(255, 255, 255, 45))
+BG.alpha_composite(_v.filter(ImageFilter.GaussianBlur(180)))
+rnd = random.Random(2026)
+GLITTER = [(rnd.uniform(20, W - 20), rnd.uniform(20, H - 20), rnd.uniform(6, 16), rnd.uniform(0, 6.28), rnd.uniform(1.5, 3)) for _ in range(26)]
+SNOW = [(rnd.uniform(0, W), rnd.uniform(0, H), rnd.uniform(2.5, 5.5), rnd.uniform(30, 80)) for _ in range(40)]
+
+def background(t):
+    im = BG.copy(); d = ImageDraw.Draw(im, "RGBA")
+    for x, y, r, v in SNOW:
+        yy = (y + v * t) % H; d.ellipse([x - r, yy - r, x + r, yy + r], fill=(255, 255, 255, 150))
+    for x, y, r, ph, f in GLITTER:
+        k = max(0, math.sin(t * f + ph))
+        if k > .1: star(d, x, y, r * k, (*GOLD_L, int(220 * k)))
+    return im
+
+f_logo, f_logo2 = font("InterDisplay-Black.otf", 72), font("Inter-Bold.otf", 19)
+LOGO = Image.new("RGBA", (230, 120), (0, 0, 0, 0)); _l = ImageDraw.Draw(LOGO)
+_l.text((0, -6), "iad", font=f_logo, fill=WHITE); _l.text((3, 82), "IMMOBILIER", font=f_logo2, fill=WHITE)
+
+# ---------- le calendrier (toujours le même) ----------
+COLS, ROWS = 4, 6
+DW, DH, GAP = 210, 142, 20
+GX0 = (W - (COLS * DW + (COLS - 1) * GAP)) // 2
+GY0 = 620
+ORDER = list(range(1, 25)); random.Random(24).shuffle(ORDER)      # numéros dispersés, comme un vrai calendrier
+PALETTE = [BLUE_DD, CORAL, WHITE, BLUE_DD, GREEN, CORAL, WHITE, BLUE_DD]
+def door_rect(n, s=1):
+    k = ORDER.index(n); c, r = k % COLS, k // COLS
+    x, y = GX0 + c * (DW + GAP), GY0 + r * (DH + GAP)
+    return (x * s, y * s, (x + DW) * s, (y + DH) * s)
+def door_color(n): return PALETTE[(ORDER.index(n) * 5 + n) % len(PALETTE)]
+
+f_num = font("InterDisplay-Black.otf", 84)
+f_t1, f_t2 = font("InterDisplay-Black.otf", 74), serif(84)
+
+def draw_door(d, n, s, state="closed", glow=0.0):
+    x0, y0, x1, y1 = door_rect(n, s); col = door_color(n)
+    fN = font("InterDisplay-Black.otf", int(84 * s))
+    if state == "open":                                               # case déjà ouverte
+        d.rounded_rectangle([x0, y0, x1, y1], 18 * s, fill=(28, 66, 120))
+        star(d, (x0 + x1) / 2, (y0 + y1) / 2, 34 * s, GOLD)
+        d.rounded_rectangle([x0, y0, x0 + 22 * s, y1], 8 * s, fill=col)   # porte rabattue
+        return
+    d.rounded_rectangle([x0, y0, x1, y1], 18 * s, fill=col)
+    d.rounded_rectangle([x0 + 7 * s, y0 + 7 * s, x1 - 7 * s, y1 - 7 * s], 13 * s,
+                        outline=(255, 255, 255, 120) if col != WHITE else (*BLUE_D, 140), width=int(3 * s))
+    num = str(n); tc = BLUE_DD if col == WHITE else WHITE
+    d.text(((x0 + x1) / 2 - TMP.textlength(num, font=fN) / 2, (y0 + y1) / 2 - fN.size * .62), num, font=fN, fill=tc)
+    if n % 3 == 0: star(d, x1 - 26 * s, y0 + 26 * s, 12 * s, GOLD)
+
+def calendar_layer(day, s=1, today_closed=True):
+    """Calendrier complet à l'échelle s (s=2 pour les zooms nets). Cases < day ouvertes."""
+    im = Image.new("RGBA", (W * s, H * s), (0, 0, 0, 0)); d = ImageDraw.Draw(im, "RGBA")
+    # cadre doré fin autour de la grille
+    gx1 = GX0 + COLS * DW + (COLS - 1) * GAP; gy1 = GY0 + ROWS * DH + (ROWS - 1) * GAP
+    d.rounded_rectangle([(GX0 - 30) * s, (GY0 - 30) * s, (gx1 + 30) * s, (gy1 + 30) * s], 34 * s,
+                        fill=(255, 255, 255, 38), outline=(*GOLD, 255), width=int(4 * s))
+    for n in range(1, 25):
+        if n == day and not today_closed: continue
+        draw_door(d, n, s, "open" if n < day else "closed")
+    return im
+
+def title_block(im, a=1.0):
+    im.alpha_composite(LOGO, (80, 250)) if a >= 1 else None
+    ctext(im, 380, "LE CALENDRIER DE L'AVENT", font("InterDisplay-Black.otf", 70), WHITE, a)
+    ctext(im, 462, "de l'immobilier", serif(84), GOLD_L, a)
+
+# ---------- ouverture de la case ----------
+def door_open_anim(d, day, s, p, t):
+    """p : 0 fermé -> 1 grand ouvert (charnière à gauche, perspective)."""
+    x0, y0, x1, y1 = door_rect(day, s); col = door_color(day); w = x1 - x0
+    # intérieur lumineux doré
+    d.rounded_rectangle([x0, y0, x1, y1], 18 * s, fill=(255, 214, 120))
+    for k in range(14):                                               # lumière dorée douce
+        r = k * 4.5 * s; c = (255, min(255, 214 + k * 3), min(250, 120 + k * 9))
+        d.rounded_rectangle([x0 + r, y0 + r * .62, x1 - r, y1 - r * .62], 14 * s, fill=c)
+    ang = p * math.radians(105)
+    c, sn = math.cos(ang), math.sin(ang)
+    far = x0 + w * c; bulge = 22 * s * sn
+    if c > -0.98:
+        pts = [(x0, y0), (far, y0 - bulge), (far, y1 + bulge), (x0, y1)]
+        shade = tuple(int(v * (0.75 + 0.25 * abs(c))) for v in (col if c > 0 else (28, 66, 120)))
+        d.polygon(pts, fill=shade)
+        if c > .25:
+            fN = font("InterDisplay-Black.otf", int(84 * s))
+            num = str(day); tc = BLUE_DD if col == WHITE else WHITE
+            # chiffre écrasé avec la porte
+            numl = Image.new("RGBA", (int(w), int(y1 - y0)), (0, 0, 0, 0))
+            ImageDraw.Draw(numl).text((w / 2 - TMP.textlength(num, font=fN) / 2, (y1 - y0) / 2 - fN.size * .62), num, font=fN, fill=tc)
+            return numl.resize((max(1, int(w * c)), int(y1 - y0))), (x0, y0)
+    return None, None
+
+def calendar_scene(t, day):
+    """0-1 s : calendrier ; 1-2,2 s : zoom sur la case ; 2,2-3,1 s : la case s'ouvre."""
+    S2 = 2
+    im = background(t)
+    a_in = ease_out(prog(t, 0, .5))
+    zp = ease_io(prog(t, 1.0, 1.2)); z = 1 + 1.25 * zp
+    cal = calendar_layer(day, S2, today_closed=False)
+    d = ImageDraw.Draw(cal, "RGBA")
+    po = ease_io(prog(t, 2.2, .8))
+    # halo doré qui pulse autour de la case du jour
+    x0, y0, x1, y1 = door_rect(day, S2)
+    pulse = .5 + .5 * math.sin(t * 6)
+    glow = Image.new("RGBA", cal.size, (0, 0, 0, 0))
+    ImageDraw.Draw(glow).rounded_rectangle([x0 - 26, y0 - 26, x1 + 26, y1 + 26], 40, fill=(*GOLD_L, int(130 + 90 * pulse)))
+    cal.alpha_composite(glow.filter(ImageFilter.GaussianBlur(22)))
+    if po <= 0:
+        draw_door(d, day, S2, "closed")
+    else:
+        numl, pos = door_open_anim(d, day, S2, po, t)
+        if numl: cal.alpha_composite(numl, (int(pos[0]), int(pos[1])))
+        # paillettes qui jaillissent de la case
+        rr = random.Random(day)
+        for k in range(26):
+            a = rr.uniform(0, 6.28); v = rr.uniform(120, 420) * S2; q = po
+            px = (x0 + x1) / 2 + math.cos(a) * v * q; py = (y0 + y1) / 2 + math.sin(a) * v * q - 60 * q * S2
+            star(d, px, py, rr.uniform(8, 18) * S2 * (1 - q * .5), (*GOLD_L, int(255 * (1 - q * .6))))
+    # caméra : zoom centré sur la case
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    fx = W * S2 / 2 + (cx - W * S2 / 2) * zp; fy = H * S2 / 2 + (cy - H * S2 / 2) * zp
+    cw, ch = W * S2 / z, H * S2 / z
+    box = (int(fx - cw / 2), int(fy - ch / 2), int(fx + cw / 2), int(fy + ch / 2))
+    view = cal.crop(box).resize((W, H), Image.BICUBIC)
+    # le titre part avec le zoom
+    if a_in < 1: view.putalpha(view.getchannel("A").point(lambda v: int(v * a_in)))
+    im.alpha_composite(view)
+    ta = a_in * (1 - ease_out(prog(t, 1.0, .5)))
+    if ta > 0:
+        ctext(im, 380 - zp * 200, "LE CALENDRIER DE L'AVENT", font("InterDisplay-Black.otf", 70), WHITE, ta)
+        ctext(im, 462 - zp * 200, "de l'immobilier", serif(84), GOLD_L, ta)
+    im.alpha_composite(LOGO, (80, 250))
+    return im
+
+# ---------- contenu du jour ----------
+LABELS = {"conseil": "LE CONSEIL DU JOUR", "question": "LA QUESTION DU JOUR", "bien": "LE BIEN DU JOUR"}
+
+def badge(day, sc=1.0):
+    s = 170; im = Image.new("RGBA", (s + 40, s + 40), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle([20, 20, s + 20, s + 20], 34, fill=CORAL, outline=GOLD, width=6)
+    f = font("InterDisplay-Black.otf", 104 if day < 10 else 88); num = str(day)
+    d.text((20 + s / 2 - TMP.textlength(num, font=f) / 2, 20 + s / 2 - f.size * .62), num, font=f, fill=WHITE)
+    star(d, s + 4, 36, 22, GOLD_L)
+    return im
+
+def content_scene(t, cfg, t0):
+    lt = t - t0; im = background(t); day = cfg["jour"]
+    im.alpha_composite(LOGO, (80, 250))
+    b = ease_back(prog(lt, .05, .5))
+    if b > 0:
+        bd = badge(day); bd = bd.resize((int(bd.width * b * 1.15), int(bd.height * b * 1.15)), Image.BICUBIC)
+        im.alpha_composite(bd, (int(W / 2 - bd.width / 2), int(470 - bd.height / 2)))
+    ctext(im, 600, f"JOUR {day}  ·  " + LABELS[cfg["type"]], font("Inter-ExtraBold.otf", 40), GOLD_L, ease_out(prog(lt, .3, .4)))
+    if cfg["type"] == "bien":
+        return bien_scene(im, lt, cfg)
+    # titre (gros) puis texte, révélés ligne par ligne, bloc centré verticalement
+    fT = font("InterDisplay-Black.otf", 104); fX = font("Inter-SemiBold.otf", 58); fC = font("Inter-ExtraBold.otf", 52)
+    tl = wrap(cfg["titre"], fT, 950)
+    paras = [wrap(p_, fX, 940) for p_ in cfg.get("texte", [])]
+    hh = len(tl) * 120 + 90 + sum(len(p_) * 78 + 26 for p_ in paras) + (150 if cfg.get("cta") else 0)
+    y = max(680, 680 + (1530 - 680 - hh) / 2)
+    for k, l in enumerate(tl):
+        p = ease_out(prog(lt, .5 + k * .18, .45)); ctext(im, y + (1 - p) * 40, l, fT, WHITE, p); y += 120
+    y += 25
+    pl = ease_out(prog(lt, 1.1, .4))
+    if pl > 0: ImageDraw.Draw(im).rounded_rectangle([W / 2 - 90 * pl, y, W / 2 + 90 * pl, y + 12], 6, fill=CORAL)
+    y += 65; k = 0
+    for lines in paras:
+        for l in lines:
+            p = ease_out(prog(lt, 1.4 + k * .22, .4)); ctext(im, y + (1 - p) * 30, l, fX, WHITE, p); y += 78; k += 1
+        y += 26
+    if cfg.get("cta"):
+        w = tw(cfg["cta"], fC) + 90
+        p = ease_back(prog(lt, 1.6 + k * .22, .45))
+        if p > 0:
+            pill = Image.new("RGBA", (int(w), 104), (0, 0, 0, 0)); dp = ImageDraw.Draw(pill)
+            dp.rounded_rectangle([0, 0, w - 1, 103], 52, fill=CORAL); dp.text((45, 20), cfg["cta"], font=fC, fill=WHITE)
+            pill = pill.resize((max(1, int(pill.width * p)), max(1, int(104 * p))), Image.BICUBIC)
+            im.alpha_composite(pill, (int(W / 2 - pill.width / 2), int(y + 30 + 52 - pill.height / 2)))
+    return im
+
+def bien_scene(im, lt, cfg):
+    """Photos du bien en fondu + zoom lent dans un grand cadre, infos en dessous."""
+    photos = [Image.open(os.path.join(HERE, p)).convert("RGB") for p in cfg["photos"]]
+    FW, FH, FY = 940, 760, 660
+    n = len(photos); per = 6.8 / max(1, n)
+    k = min(n - 1, int(max(0, lt - .4) / per)); local = (max(0, lt - .4) - k * per) / per
+    def cover_fit(ph, z):
+        r = max(FW / ph.width, FH / ph.height) * z
+        p2 = ph.resize((int(ph.width * r), int(ph.height * r)), Image.BICUBIC)
+        x, y = (p2.width - FW) // 2, (p2.height - FH) // 2
+        return p2.crop((x, y, x + FW, y + FH)).convert("RGBA")
+    frame_ = cover_fit(photos[k], 1.0 + .08 * local)
+    if k > 0 and local < .15:
+        prev = cover_fit(photos[k - 1], 1.08); frame_ = Image.blend(prev, frame_, local / .15)
+    m = Image.new("L", (FW, FH), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, FW - 1, FH - 1], 36, fill=255)
+    a = ease_out(prog(lt, .35, .4))
+    m = m.point(lambda v: int(v * a))
+    d = ImageDraw.Draw(im); d.rounded_rectangle([(W - FW) / 2 - 8, FY - 8, (W + FW) / 2 + 8, FY + FH + 8], 42, fill=(*GOLD, int(255 * a)))
+    im.paste(frame_, (int((W - FW) / 2), FY), m)
+    b = cfg["bien"]; y = FY + FH + 40
+    for k2, (s_, f, c) in enumerate([(b.get("type", ""), font("InterDisplay-Black.otf", 66), WHITE),
+                                     (b.get("ville", ""), font("Inter-SemiBold.otf", 44), WHITE)]):
+        p = ease_out(prog(lt, .8 + k2 * .2, .4)); ctext(im, y, s_, f, c, p); y += int(f.size * 1.3)
+    p = ease_back(prog(lt, 1.3, .45))
+    if p > 0 and b.get("prix"):
+        fP = font("InterDisplay-Black.otf", 80); w = tw(b["prix"], fP) + 90
+        pill = Image.new("RGBA", (int(w), 120), (0, 0, 0, 0)); dp = ImageDraw.Draw(pill)
+        dp.rounded_rectangle([0, 0, w - 1, 119], 60, fill=CORAL); dp.text((45, 12), b["prix"], font=fP, fill=WHITE)
+        pill = pill.resize((max(1, int(pill.width * p)), max(1, int(120 * p))), Image.BICUBIC)
+        im.alpha_composite(pill, (int(W / 2 - pill.width / 2), int(y + 10 + 60 - pill.height / 2)))
+    if b.get("details"): ctext(im, y + 145, b["details"], font("Inter-SemiBold.otf", 40), WHITE, ease_out(prog(lt, 1.6, .4)))
+    return im
+
+# ---------- fin : Laura en entier + coordonnées + rendez-vous demain ----------
+laura = Image.open(os.path.join(HERE, "laura_cut2.png")).convert("RGBA"); laura = laura.crop(laura.getbbox())
+LH = 860; laura = laura.resize((int(laura.width * LH / laura.height), LH), Image.LANCZOS)
+def icon(d, kind, x, y):
+    c = WHITE
+    if kind == "tel": d.rounded_rectangle([x + 8, y, x + 36, y + 46], 7, outline=c, width=5); d.line([(x + 17, y + 39), (x + 27, y + 39)], fill=c, width=4)
+    if kind == "mail": d.rounded_rectangle([x, y + 6, x + 46, y + 40], 6, outline=c, width=5); d.line([(x + 3, y + 10), (x + 23, y + 26), (x + 43, y + 10)], fill=c, width=5)
+    if kind == "insta":
+        d.rounded_rectangle([x, y, x + 46, y + 46], 13, outline=c, width=5); d.ellipse([x + 12, y + 12, x + 34, y + 34], outline=c, width=5)
+        d.ellipse([x + 33, y + 7, x + 39, y + 13], fill=c)
+
+def ending(t, cfg, t0):
+    lt = t - t0; im = background(t); day = cfg["jour"]
+    im.alpha_composite(LOGO, (80, 250))
+    if day < 24:
+        l1, l2 = "Rendez-vous demain", f"pour la case n°{day + 1}"
+    else:
+        l1, l2 = "Joyeux Noël !", "Merci d'avoir suivi le calendrier"
+    p = ease_out(prog(lt, .05, .45)); ctext(im, 430 + (1 - p) * 40, l1, font("InterDisplay-Black.otf", 84), WHITE, p)
+    p = ease_out(prog(lt, .25, .45)); ctext(im, 530 + (1 - p) * 40, l2, serif(80), GOLD_L, p)
+    # mini case cadeau
+    pb = ease_back(prog(lt, .45, .5))
+    if pb > 0 and day < 24:
+        bd = badge(day + 1); bd = bd.resize((int(bd.width * .8 * pb), int(bd.height * .8 * pb)), Image.BICUBIC)
+        im.alpha_composite(bd, (int(W / 2 - bd.width / 2), int(720 - bd.height / 2)))
+    pl = ease_out(prog(lt, .3, .8))
+    im.alpha_composite(laura, (int(W - laura.width - 10 + (1 - pl) * 700), H - LH + 10))
+    a = ease_out(prog(lt, .9, .5)); dx = (1 - a) * -60
+    atext(im, (70 + dx, 1030), "Laura Alvaro", font("InterDisplay-Black.otf", 60), WHITE, a)
+    atext(im, (72 + dx, 1110), "Conseillère en immobilier iad", font("Inter-Medium.otf", 30), WHITE, a)
+    if a > .05: ImageDraw.Draw(im).line([(72 + dx, 1166), (72 + dx + 100 * a, 1166)], fill=CORAL, width=6)
+    for k, (kind, s_) in enumerate([("tel", "07 50 40 80 37"), ("mail", "laura.alvaro@iadfrance.fr"), ("insta", "@laura.alvaro.iadfrance")]):
+        b = ease_out(prog(lt, 1.1 + k * .15, .4)); y = 1200 + k * 72; xx = 72 + (1 - b) * -60
+        if b <= .01: continue
+        il = Image.new("RGBA", (60, 60), (0, 0, 0, 0)); icon(ImageDraw.Draw(il), kind, 4, 4)
+        il.putalpha(il.getchannel("A").point(lambda v: int(v * b))); im.alpha_composite(il, (int(xx) - 4, y - 4))
+        atext(im, (xx + 66, y + 2), s_, font("Inter-ExtraBold.otf", 40) if k == 0 else font("Inter-Bold.otf", 34), WHITE, b)
+    return im
+
+# ---------- montage ----------
+T_CONTENT, T_END = 3.2, 11.0
+def frame(t, cfg):
+    day = cfg["jour"]
+    if t < T_CONTENT:
+        return calendar_scene(t, day).convert("RGB")
+    if t < T_CONTENT + .45:                                             # ouverture en cercle depuis la case
+        base = calendar_scene(T_CONTENT - .01, day); new = content_scene(t, cfg, T_CONTENT)
+        R = ease_io(prog(t, T_CONTENT, .45)) * 1150
+        m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).ellipse([W / 2 - R, H / 2 - R, W / 2 + R, H / 2 + R], fill=255)
+        base.paste(new, (0, 0), m); return base.convert("RGB")
+    if t < T_END:
+        return content_scene(t, cfg, T_CONTENT).convert("RGB")
+    im = ending(t, cfg, T_END)
+    if t < T_END + .35:
+        old = content_scene(t, cfg, T_CONTENT); im = Image.blend(old, im, prog(t, T_END, .35))
+    return im.convert("RGB")
+
+def cover(cfg, path):
+    """Couverture : toujours la photo du calendrier, case du jour ouverte et dorée + titre du jour."""
+    day = cfg["jour"]; im = background(1.3)
+    title_block(im)
+    cal = calendar_layer(day, 1, today_closed=False); d = ImageDraw.Draw(cal, "RGBA")
+    x0, y0, x1, y1 = door_rect(day)
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).rounded_rectangle([x0 - 16, y0 - 16, x1 + 16, y1 + 16], 26, fill=(*GOLD_L, 220))
+    cal.alpha_composite(glow.filter(ImageFilter.GaussianBlur(14)))
+    numl, pos = door_open_anim(d, day, 1, .78, 0)
+    if numl: cal.alpha_composite(numl, (int(pos[0]), int(pos[1])))
+    im.alpha_composite(cal)
+    # bandeau titre du jour posé sur le calendrier
+    txt = cfg.get("couverture", cfg["titre"])
+    fT = font("InterDisplay-Black.otf", 66); lines = wrap(txt, fT, 860)
+    bh = 150 + len(lines) * 80; by = 1580 - bh
+    band = Image.new("RGBA", (W, bh), (0, 0, 0, 0)); db = ImageDraw.Draw(band)
+    db.rectangle([0, 0, W, bh], fill=(*CORAL, 240))
+    db.rectangle([0, 0, W, 8], fill=GOLD); db.rectangle([0, bh - 8, W, bh], fill=GOLD)
+    im.alpha_composite(band, (0, by))
+    ctext(im, by + 26, f"JOUR {day}  ·  " + LABELS[cfg["type"]], font("Inter-ExtraBold.otf", 34), WHITE, shadow=False)
+    for k, l in enumerate(lines): ctext(im, by + 86 + k * 80, l, fT, WHITE)
+    im.convert("RGB").save(path)
+
+if __name__ == "__main__":
+    cfg = json.load(open(sys.argv[1]))
+    os.makedirs(os.path.join(HERE, "sorties"), exist_ok=True)
+    base = os.path.join(HERE, "sorties", f"jour{cfg['jour']:02d}")
+    cover(cfg, base + "_couverture.png")
+    if "--png" in sys.argv:
+        for x in sys.argv[sys.argv.index("--png") + 1:]: frame(float(x), cfg).save(f"{base}_t{x}.png")
+        sys.exit()
+    n = int(DUR * FPS)
+    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                          "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium",
+                          "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", base + "_reel.mp4"], stdin=subprocess.PIPE)
+    for i in range(n):
+        p.stdin.write(frame(i / FPS, cfg).tobytes())
+    p.stdin.close(); p.wait(); print("OK", base + "_reel.mp4", base + "_couverture.png")

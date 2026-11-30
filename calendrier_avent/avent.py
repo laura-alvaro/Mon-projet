@@ -598,4 +598,14 @@ if __name__ == "__main__":
                           "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", base + "_reel.mp4"], stdin=subprocess.PIPE)
     for i in range(n):
         p.stdin.write(frame(i / FPS, cfg).tobytes())
-    p.stdin.close(); p.wait(); print("OK", base + "_reel.mp4", base + "_couverture.png")
+    p.stdin.close(); p.wait()
+    if cfg.get("musique", False):                    # jingle original (seulement si "musique": true)
+        wav = os.path.join(HERE, "musique", f"jingle_{int(DUR)}s.wav")
+        if not os.path.exists(wav):
+            subprocess.run([sys.executable, os.path.join(HERE, "musique", "jingle.py"), str(DUR), wav], check=True)
+        tmpv = base + "_muet.mp4"; os.replace(base + "_reel.mp4", tmpv)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmpv, "-i", wav, "-map", "0:v", "-map", "1:a",
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-af", "volume=0.8", "-shortest",
+                        "-movflags", "+faststart", base + "_reel.mp4"], check=True)
+        os.remove(tmpv)
+    print("OK", base + "_reel.mp4", base + "_couverture.png")

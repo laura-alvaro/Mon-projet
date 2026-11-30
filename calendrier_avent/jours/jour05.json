@@ -1,0 +1,7 @@
+{"jour": 5, "type": "question", "duree": 22, "rythme": 2.2,
+ "titre": "Vous voulez acheter en 2027 ? Connaissez-vous votre vrai budget ?",
+ "reponse": "Avant de visiter",
+ "liste": [["Votre capacité d'emprunt", "revenus, charges, apport"],
+           ["Les frais en plus du prix", "frais de notaire, garantie, travaux"],
+           ["Une attestation de financement", "un vrai plus pour faire une offre"]],
+ "cta": "Écrivez-moi BUDGET : je vous renseigne et je vous accompagne"}

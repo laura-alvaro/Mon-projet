@@ -1,0 +1,23 @@
+{
+ "jour": 15,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Vendre en hiver, une bonne idée ?",
+ "reponse": "Oui, et voici pourquoi",
+ "liste": [
+  [
+   "Moins de biens en vente",
+   "donc moins de concurrence"
+  ],
+  [
+   "Des acheteurs motivés",
+   "qui ont un vrai projet"
+  ],
+  [
+   "Une maison chaleureuse",
+   "lumières, chauffage, ambiance cosy"
+  ]
+ ],
+ "cta": "Écrivez-moi VENDRE pour une estimation"
+}

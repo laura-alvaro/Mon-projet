@@ -1,0 +1,23 @@
+{
+ "jour": 8,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Les 3 grandes peurs des acheteurs",
+ "reponse": "et comment les rassurer",
+ "liste": [
+  [
+   "Payer trop cher",
+   "un prix justifié par les ventes du secteur"
+  ],
+  [
+   "Les mauvaises surprises",
+   "diagnostics et factures de travaux fournis"
+  ],
+  [
+   "Ne pas obtenir le prêt",
+   "la condition suspensive les protège"
+  ]
+ ],
+ "cta": "Vendeur ? Je rassure vos acheteurs : écrivez-moi VENDRE"
+}

@@ -1,0 +1,27 @@
+{
+ "jour": 9,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Vendre une maison : quels diagnostics ?",
+ "reponse": "Les principaux",
+ "liste": [
+  [
+   "Le DPE",
+   "toujours obligatoire, dès l'annonce"
+  ],
+  [
+   "L'état des risques (ERP)",
+   "toujours, daté de moins de 6 mois"
+  ],
+  [
+   "Électricité et gaz",
+   "si l'installation a plus de 15 ans"
+  ],
+  [
+   "Amiante et plomb",
+   "selon l'année de construction"
+  ]
+ ],
+ "cta": "Écrivez-moi DIAG : je vous dis lesquels vous concernent"
+}

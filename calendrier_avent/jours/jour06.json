@@ -1,0 +1,27 @@
+{
+ "jour": 6,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Vendeur : pourquoi me confier votre bien ?",
+ "reponse": "Ce que je fais pour vous",
+ "liste": [
+  [
+   "Le juste prix",
+   "estimé sur les ventes réelles du secteur"
+  ],
+  [
+   "Une vraie mise en valeur",
+   "photos, annonce, large diffusion"
+  ],
+  [
+   "Des acheteurs vérifiés",
+   "visites ciblées, financement contrôlé"
+  ],
+  [
+   "Un suivi jusqu'à l'acte",
+   "compromis, notaire, remise des clés"
+  ]
+ ],
+ "cta": "Écrivez-moi VENDRE pour en parler"
+}

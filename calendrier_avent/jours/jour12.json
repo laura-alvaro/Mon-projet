@@ -1,0 +1,23 @@
+{
+ "jour": 12,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Les questions que tous les acheteurs posent en visite",
+ "reponse": "Préparez vos réponses",
+ "liste": [
+  [
+   "Pourquoi vendez-vous ?",
+   "une réponse simple et honnête"
+  ],
+  [
+   "Combien coûtent les charges ?",
+   "taxe foncière, chauffage, entretien"
+  ],
+  [
+   "Quels travaux ont été faits ?",
+   "factures et garanties à l'appui"
+  ]
+ ],
+ "cta": "Je prépare vos visites avec vous : écrivez-moi VENDRE"
+}

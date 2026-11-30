@@ -1,0 +1,23 @@
+{
+ "jour": 20,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Ce que les acheteurs regardent en premier dans une annonce",
+ "reponse": "Le trio gagnant",
+ "liste": [
+  [
+   "Les photos",
+   "lumineuses, nettes, pièces rangées"
+  ],
+  [
+   "Le prix",
+   "cohérent avec le marché"
+  ],
+  [
+   "Le DPE",
+   "de plus en plus regardé"
+  ]
+ ],
+ "cta": "Je mets votre bien en valeur : écrivez-moi VENDRE"
+}

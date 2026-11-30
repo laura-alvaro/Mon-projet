@@ -1,0 +1,11 @@
+{
+ "jour": 24,
+ "type": "conseil",
+ "duree": 18,
+ "titre": "Joyeux Noël ! Mon cadeau pour vous",
+ "texte": [
+  "Merci d'avoir ouvert ce calendrier avec moi.",
+  "Pour Noël, je vous offre votre avis de valeur, sans engagement."
+ ],
+ "cta": "Écrivez-moi ESTIMATION avec votre commune"
+}

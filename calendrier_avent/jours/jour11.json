@@ -1,0 +1,12 @@
+{
+ "jour": 11,
+ "type": "vraifaux",
+ "duree": 20,
+ "rythme": 1.6,
+ "titre": "Après le compromis, l'acheteur ne peut plus changer d'avis.",
+ "verdict": "FAUX",
+ "texte": [
+  "L'acheteur dispose de 10 jours de rétractation après la signature du compromis, sans avoir à se justifier."
+ ],
+ "cta": "Une question sur la vente ? Écrivez-moi"
+}

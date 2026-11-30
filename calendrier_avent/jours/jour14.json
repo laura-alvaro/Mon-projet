@@ -1,0 +1,23 @@
+{
+ "jour": 14,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Acheteurs : 3 réflexes avant de faire une offre",
+ "reponse": "Mes conseils",
+ "liste": [
+  [
+   "Revenir une deuxième fois",
+   "à un autre moment de la journée"
+  ],
+  [
+   "Lire les diagnostics",
+   "DPE, électricité, risques"
+  ],
+  [
+   "Chiffrer les travaux",
+   "avant de fixer votre prix"
+  ]
+ ],
+ "cta": "Vous cherchez ? Écrivez-moi ACHAT"
+}

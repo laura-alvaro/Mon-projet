@@ -1,0 +1,12 @@
+{
+ "jour": 16,
+ "type": "vraifaux",
+ "duree": 20,
+ "rythme": 1.6,
+ "titre": "La plus-value sur la vente de sa résidence principale est imposée.",
+ "verdict": "FAUX",
+ "texte": [
+  "La vente de votre résidence principale est exonérée d'impôt sur la plus-value."
+ ],
+ "cta": "Un projet de vente ? Écrivez-moi VENDRE"
+}

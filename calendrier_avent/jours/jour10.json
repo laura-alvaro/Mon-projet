@@ -1,0 +1,23 @@
+{
+ "jour": 10,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Bailleur : et si vous n'aviez plus à tout gérer ?",
+ "reponse": "Je m'occupe de",
+ "liste": [
+  [
+   "Trouver le bon locataire",
+   "annonce, visites, dossier vérifié"
+  ],
+  [
+   "Le bail et l'état des lieux",
+   "rédigés dans les règles"
+  ],
+  [
+   "Le suivi au quotidien",
+   "loyers, quittances, révision annuelle"
+  ]
+ ],
+ "cta": "Écrivez-moi GESTION pour en parler"
+}

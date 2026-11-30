@@ -1,0 +1,13 @@
+{
+ "jour": 7,
+ "type": "vraifaux",
+ "duree": 20,
+ "rythme": 1.6,
+ "titre": "Le DPE est valable à vie.",
+ "verdict": "FAUX",
+ "texte": [
+  "Un DPE est valable 10 ans.",
+  "Ceux réalisés avant le 1er juillet 2021 ne sont plus valables aujourd'hui."
+ ],
+ "cta": "Un doute sur le vôtre ? Écrivez-moi DPE"
+}

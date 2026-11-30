@@ -1,0 +1,13 @@
+{
+ "jour": 13,
+ "type": "vraifaux",
+ "duree": 20,
+ "rythme": 1.6,
+ "titre": "Un logement classé G peut encore être mis en location.",
+ "verdict": "FAUX",
+ "texte": [
+  "Depuis le 1er janvier 2025, un logement classé G ne peut plus faire l'objet d'un nouveau bail.",
+  "Les logements classés F suivront en 2028."
+ ],
+ "cta": "Bailleur ? Écrivez-moi DPE"
+}

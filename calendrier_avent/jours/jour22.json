@@ -1,0 +1,23 @@
+{
+ "jour": 22,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Gestion locative : 3 bonnes raisons de déléguer",
+ "reponse": "Pour vous",
+ "liste": [
+  [
+   "Gagner du temps",
+   "moins d'appels, moins de paperasse"
+  ],
+  [
+   "Être en règle",
+   "bail, diagnostics, révision du loyer"
+  ],
+  [
+   "Être serein",
+   "un interlocuteur unique pour vos locataires"
+  ]
+ ],
+ "cta": "Écrivez-moi GESTION"
+}

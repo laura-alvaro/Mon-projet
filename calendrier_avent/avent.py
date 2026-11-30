@@ -282,7 +282,7 @@ def launch_scene(t, day=0):
     return im
 
 # ---------- contenu du jour ----------
-LABELS = {"lancement": "C'EST PARTI !", "devinette": "LA DEVINETTE DU JOUR", "conseil": "LE CONSEIL DU JOUR", "question": "LA QUESTION DU JOUR", "bien": "LE BIEN DU JOUR"}
+LABELS = {"lancement": "C'EST PARTI !", "devinette": "LA DEVINETTE DU JOUR", "vraifaux": "VRAI OU FAUX ?", "conseil": "LE CONSEIL DU JOUR", "question": "LA QUESTION DU JOUR", "bien": "LE BIEN DU JOUR"}
 
 def badge(day, sc=1.0):
     s = 170; im = Image.new("RGBA", (s + 40, s + 40), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -307,6 +307,8 @@ def content_scene(t, cfg, t0):
         return bien_scene(im, lt, cfg)
     if cfg.get("liste"):
         return liste_scene(im, lt, cfg)
+    if cfg["type"] == "vraifaux":
+        return vraifaux_scene(im, lt, cfg)
     if cfg["type"] == "devinette":
         return devinette_scene(im, lt, cfg, t)
     # titre (gros) puis texte, révélés ligne par ligne, bloc centré verticalement
@@ -361,14 +363,14 @@ def liste_scene(im, lt, cfg):
     cfg["rythme"] (défaut 1) : >1 = révélations plus espacées (stories plus longues)."""
     R = float(cfg.get("rythme", 1))
     # deux gabarits : grand si ça tient, sinon compact ; bloc centré entre 650 et 1540
-    for (q, lq, ri, ii, si, sp, nr) in [(72, 84, 120, 58, 40, 150, 50), (62, 74, 110, 50, 36, 112, 44)]:
+    for (q, lq, ri, ii, si, sp, nr) in [(72, 84, 120, 58, 40, 150, 50), (62, 74, 110, 50, 36, 112, 44), (58, 70, 104, 46, 33, 100, 40)]:
         fQ = font("InterDisplay-Black.otf", q); fR = font("Inter-ExtraBold.otf", 50)
         fI = font("Inter-ExtraBold.otf", ii); fS = font("Inter-Medium.otf", si); fN = font("InterDisplay-Black.otf", nr + 8)
         ql = wrap(cfg["titre"], fQ, 990)
         fC_ = font("Inter-ExtraBold.otf", 44); cl = wrap(cfg["cta"], fC_, 940)
         hh = len(ql) * lq + 22 + (ri if cfg.get("reponse") else 0) + len(cfg["liste"]) * sp + 14 + len(cl) * 57 + 50
-        if hh <= 890: break
-    y = 650 + max(0, (890 - hh) / 2)
+        if hh <= 950: break
+    y = 650 + max(0, (950 - hh) / 2)
     for k, l in enumerate(ql):
         p = ease_out(prog(lt, .4 + k * .15, .45)); ctext(im, y + (1 - p) * 40, l, fQ, WHITE, p); y += lq
     y += 22
@@ -510,6 +512,46 @@ def reveal_scene(lt, cfg, t):
         im.alpha_composite(pill, (int(W / 2 - pill.width / 2), int(y + 58 - pill.height / 2)))
     y += 140
     if cfg.get("cta"): ctext(im, y, cfg["cta"], font("Inter-ExtraBold.otf", 44), GOLD_L, ease_out(prog(lt, 1.6, .4)))
+    return im
+
+def vraifaux_scene(im, lt, cfg):
+    """« Vrai ou faux ? » : affirmation entre guillemets -> tampon VRAI/FAUX -> explication -> appel à l'action."""
+    R = float(cfg.get("rythme", 1))
+    for (q, lq, e, le) in [(74, 88, 50, 66), (64, 76, 44, 58), (58, 70, 40, 54)]:
+        fQ = font("InterDisplay-Black.otf", q); fE = font("Inter-SemiBold.otf", e); fC_ = font("Inter-ExtraBold.otf", 44)
+        ql = wrap("« " + cfg["titre"] + " »", fQ, 980); el = []
+        for para in cfg.get("texte", []): el += wrap(para, fE, 960) + [""]
+        cl = wrap(cfg["cta"], fC_, 940) if cfg.get("cta") else []
+        hh = len(ql) * lq + 200 + len(el) * le + (len(cl) * 57 + 60 if cl else 0)
+        if hh <= 950: break
+    y = 650 + max(0, (950 - hh) / 2)
+    for k, l in enumerate(ql):
+        p = ease_out(prog(lt, .4 + k * .15, .45)); ctext(im, y + (1 - p) * 40, l, fQ, WHITE, p); y += lq
+    # tampon VRAI / FAUX
+    verdict = cfg.get("verdict", "FAUX")
+    ps = prog(lt, 1.0 + 1.2 * R, .3)
+    if ps > 0:
+        fS = font("InterDisplay-Black.otf", 110); w = tw(verdict, fS) + 110
+        st = Image.new("RGBA", (int(w), 170), (0, 0, 0, 0)); ds = ImageDraw.Draw(st)
+        col = GREEN if verdict == "VRAI" else ACC
+        ds.rounded_rectangle([0, 0, w - 1, 169], 30, fill=WHITE, outline=col, width=12)
+        ds.text((55, 12), verdict, font=fS, fill=col)
+        sc = 1.9 - .9 * ease_out(ps)
+        st = st.rotate(-6, expand=True, resample=Image.BICUBIC)
+        st = st.resize((int(st.width * sc * .82), int(st.height * sc * .82)), Image.BICUBIC)
+        if ps < 1: st.putalpha(st.getchannel("A").point(lambda v: int(v * ease_out(ps))))
+        shake = math.sin(lt * 60) * 6 * (1 - prog(lt, 1.3 + 1.2 * R, .25)) if ps >= 1 else 0
+        im.alpha_composite(st, (int(W / 2 - st.width / 2 + shake), int(y + 100 - st.height / 2)))
+    y += 200
+    k = 0
+    for l in el:
+        if l:
+            p = ease_out(prog(lt, 1.6 + 1.2 * R + k * .3 * R, .4)); ctext(im, y + (1 - p) * 30, l, fE, WHITE, p); k += 1
+            y += le
+        else:
+            y += le * .35
+    if cl:
+        cta_block(im, cfg["cta"], y + 20, ease_back(prog(lt, 1.9 + 1.2 * R + k * .3 * R + .4, .5)))
     return im
 
 def bien_scene(im, lt, cfg):

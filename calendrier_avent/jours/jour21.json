@@ -1,0 +1,23 @@
+{
+ "jour": 21,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Vendre une maison classée E, F ou G ?",
+ "reponse": "Un audit énergétique est obligatoire",
+ "liste": [
+  [
+   "Il complète le DPE",
+   "avec des propositions de travaux"
+  ],
+  [
+   "Dès la première visite",
+   "à remettre aux acheteurs"
+  ],
+  [
+   "Valable 5 ans",
+   "pour les maisons et immeubles en monopropriété"
+  ]
+ ],
+ "cta": "Concerné ? Écrivez-moi AUDIT"
+}

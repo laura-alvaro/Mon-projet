@@ -1,0 +1,13 @@
+{
+ "jour": 19,
+ "type": "vraifaux",
+ "duree": 20,
+ "rythme": 1.6,
+ "titre": "Vendre en exclusivité, c'est se priver d'acheteurs.",
+ "verdict": "FAUX",
+ "texte": [
+  "Un mandat exclusif, c'est un seul interlocuteur, un prix cohérent partout",
+  "et un conseiller pleinement engagé sur votre bien."
+ ],
+ "cta": "Écrivez-moi VENDRE pour en parler"
+}

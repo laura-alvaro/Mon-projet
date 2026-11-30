@@ -1,0 +1,23 @@
+{
+ "jour": 17,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Combien de temps entre l'offre et les clés ?",
+ "reponse": "Les grandes étapes",
+ "liste": [
+  [
+   "L'offre acceptée",
+   "le prix est fixé"
+  ],
+  [
+   "Le compromis",
+   "puis 10 jours de rétractation"
+  ],
+  [
+   "L'acte chez le notaire",
+   "en général 2 à 3 mois après"
+  ]
+ ],
+ "cta": "Un projet ? Écrivez-moi PROJET"
+}

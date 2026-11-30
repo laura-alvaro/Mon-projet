@@ -1,0 +1,11 @@
+{
+ "jour": 23,
+ "type": "conseil",
+ "duree": 18,
+ "titre": "Et vous, quelle question vous posez-vous sur l'immobilier ?",
+ "texte": [
+  "Vendre, acheter, louer, DPE, diagnostics, financement…",
+  "Envoyez-moi votre question en message : je vous réponds en story."
+ ],
+ "cta": "Écrivez-moi en message"
+}

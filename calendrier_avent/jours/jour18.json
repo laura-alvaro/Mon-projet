@@ -1,0 +1,27 @@
+{
+ "jour": 18,
+ "type": "question",
+ "duree": 22,
+ "rythme": 2.2,
+ "titre": "Bailleur : les diagnostics à fournir au locataire",
+ "reponse": "Les principaux",
+ "liste": [
+  [
+   "Le DPE",
+   "obligatoire, dès l'annonce"
+  ],
+  [
+   "Électricité et gaz",
+   "si l'installation a plus de 15 ans"
+  ],
+  [
+   "Le plomb",
+   "si le logement date d'avant 1949"
+  ],
+  [
+   "L'état des risques (ERP)",
+   "toujours"
+  ]
+ ],
+ "cta": "Écrivez-moi GESTION, je vous accompagne"
+}

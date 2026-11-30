@@ -233,7 +233,7 @@ def launch_scene(t, day=0):
     return im
 
 # ---------- contenu du jour ----------
-LABELS = {"lancement": "C'EST PARTI !", "conseil": "LE CONSEIL DU JOUR", "question": "LA QUESTION DU JOUR", "bien": "LE BIEN DU JOUR"}
+LABELS = {"lancement": "C'EST PARTI !", "devinette": "LA DEVINETTE DU JOUR", "conseil": "LE CONSEIL DU JOUR", "question": "LA QUESTION DU JOUR", "bien": "LE BIEN DU JOUR"}
 
 def badge(day, sc=1.0):
     s = 170; im = Image.new("RGBA", (s + 40, s + 40), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -258,6 +258,8 @@ def content_scene(t, cfg, t0):
         return bien_scene(im, lt, cfg)
     if cfg.get("liste"):
         return liste_scene(im, lt, cfg)
+    if cfg["type"] == "devinette":
+        return devinette_scene(im, lt, cfg, t)
     # titre (gros) puis texte, révélés ligne par ligne, bloc centré verticalement
     # taille automatique : le bloc doit tenir entre y=680 et y=1540 (zones sûres story/réel)
     for k_ in range(12):
@@ -336,6 +338,121 @@ def liste_scene(im, lt, cfg):
         y += 112
     y += 14
     cta_block(im, cfg["cta"], y, ease_back(prog(lt, 2.7 + len(cfg["liste"]) * .9 + .3, .5)))
+    return im
+
+# ---------- devinette : porte de Noël -> indices -> la porte s'ouvre -> révélation photo ----------
+DOOR_W, DOOR_H, DOOR_CX, DOOR_Y = 300, 430, W / 2, 1010
+def xmas_door(im, p_open, t):
+    """Porte corail avec moulures, poignée dorée, couronne de Noël. p_open : 0 fermée -> 1 ouverte."""
+    d = ImageDraw.Draw(im, "RGBA")
+    x0, y0 = DOOR_CX - DOOR_W / 2, DOOR_Y; x1, y1 = x0 + DOOR_W, y0 + DOOR_H
+    d.rounded_rectangle([x0 - 26, y0 - 26, x1 + 26, y1 + 6], 20, fill=WHITE)            # encadrement
+    # intérieur : lumière chaude qui sort
+    d.rectangle([x0, y0, x1, y1], fill=(255, 214, 120))
+    for k in range(16):
+        r = k * 5; d.rectangle([x0 + r, y0 + r * 1.3, x1 - r, y1 - r * .3], fill=(255, min(255, 214 + k * 2), min(245, 120 + k * 8)))
+    ang = p_open * math.radians(100); c = math.cos(ang); bulge = 40 * math.sin(ang)
+    if c <= -.95: return
+    far = x0 + DOOR_W * c
+    col = CORAL if c > 0 else (150, 70, 58)
+    d.polygon([(x0, y0), (far, y0 - bulge), (far, y1 + bulge), (x0, y1)], fill=col)
+    if c > .3:                                                                      # détails visibles porte fermée / entrouverte
+        def X(u): return x0 + (far - x0) * u
+        for (u0, v0, u1, v1) in [(.14, .08, .86, .44), (.14, .54, .86, .92)]:
+            d.rounded_rectangle([X(u0), y0 + DOOR_H * v0, X(u1), y0 + DOOR_H * v1], 10, outline=(255, 255, 255, 110), width=5)
+        hx, hy = X(.84), y0 + DOOR_H * .52
+        d.ellipse([hx - 14, hy - 14, hx + 14, hy + 14], fill=GOLD)
+        # couronne de Noël
+        cx, cy, R = X(.5), y0 + DOOR_H * .26, 74 * c
+        if R > 8:
+            for k in range(28):
+                a = k / 28 * 6.283
+                px, py = cx + math.cos(a) * R * .82, cy + math.sin(a) * R * .82
+                d.ellipse([px - 22 * c, py - 22, px + 22 * c, py + 22], fill=(GREEN if k % 2 else (36, 118, 86)))
+            for k in range(6):
+                a = k / 6 * 6.283 + .3
+                px, py = cx + math.cos(a) * R * .82, cy + math.sin(a) * R * .82
+                d.ellipse([px - 8, py - 8, px + 8, py + 8], fill=GOLD)
+            d.polygon([(cx, cy + R * .8), (cx - 30 * c, cy + R * .8 + 38), (cx - 8 * c, cy + R * .8 + 34)], fill=(200, 40, 50))
+            d.polygon([(cx, cy + R * .8), (cx + 30 * c, cy + R * .8 + 38), (cx + 8 * c, cy + R * .8 + 34)], fill=(200, 40, 50))
+            d.ellipse([cx - 14 * c, cy + R * .8 - 12, cx + 14 * c, cy + R * .8 + 12], fill=(220, 50, 60))
+
+def devinette_scene(im, lt, cfg, t):
+    T_OPEN, T_REVEAL = 6.0, 6.9
+    if lt < T_REVEAL:
+        fQ = font("InterDisplay-Black.otf", 66); y = 650
+        for k, l in enumerate(wrap(cfg["titre"], fQ, 980)):
+            p = ease_out(prog(lt, .35 + k * .15, .45)); ctext(im, y + (1 - p) * 40, l, fQ, WHITE, p); y += 78
+        # indices : chacun arrive en pastille, l'un sous l'autre
+        y += 14; fI = font("Inter-ExtraBold.otf", 40)
+        for i, ind in enumerate(cfg["indices"]):
+            p = ease_back(prog(lt, 1.6 + i * 1.1, .45))
+            if p > 0:
+                s_ = f"Indice {i + 1} : {ind}"; w = tw(s_, fI) + 70
+                pl = Image.new("RGBA", (int(w), 72), (0, 0, 0, 0)); dp = ImageDraw.Draw(pl)
+                dp.rounded_rectangle([0, 0, w - 1, 71], 36, fill=(255, 255, 255, 235))
+                dp.text((35, 12), s_, font=fI, fill=INK)
+                pl = pl.resize((max(1, int(w * p)), max(1, int(72 * p))), Image.BICUBIC)
+                im.alpha_composite(pl, (int(W / 2 - pl.width / 2), int(y + 36 - pl.height / 2)))
+            y += 86
+        global DOOR_Y
+        DOOR_Y = max(y + 30, 1010)
+        DOOR_Y = min(DOOR_Y, 1565 - DOOR_H)
+        po = ease_io(prog(lt, T_OPEN - .9, .8))
+        pin = ease_back(prog(lt, .2, .5))
+        if pin < 1:
+            lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); xmas_door(lay, 0, t)
+            lay = lay.resize((W, H)); a = clamp(pin)
+            lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a))); im.alpha_composite(lay)
+        else:
+            xmas_door(im, po, t)
+        # plongée dans la porte ouverte
+        zp = ease_in(prog(lt, T_OPEN, T_REVEAL - T_OPEN))
+        if zp > 0:
+            z = 1 + 5 * zp; cx, cy = DOOR_CX, DOOR_Y + DOOR_H / 2
+            cw, ch = W / z, H / z
+            bx = min(max(cx - cw / 2, 0), W - cw); by = min(max(cy - ch / 2, 0), H - ch)
+            im = im.crop((int(bx), int(by), int(bx + cw), int(by + ch))).resize((W, H), Image.BICUBIC)
+            if zp > .6:
+                im.alpha_composite(Image.new("RGBA", (W, H), (255, 240, 200, int(255 * (zp - .6) / .4))))
+        return im
+    return reveal_scene(lt - T_REVEAL, cfg, t)
+
+_PHOTO_CACHE = {}
+def reveal_scene(lt, cfg, t):
+    path = os.path.join(HERE, cfg["photo"])
+    if path not in _PHOTO_CACHE:
+        ph = Image.open(path).convert("RGB")
+        blur = ph.resize((int(ph.width * H / ph.height), H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(40))
+        x = (blur.width - W) // 2; blur = blur.crop((x, 0, x + W, H)).convert("RGBA")
+        blur.alpha_composite(Image.new("RGBA", (W, H), (20, 50, 100, 150)))
+        _PHOTO_CACHE[path] = (ph, blur)
+    ph, blur = _PHOTO_CACHE[path]
+    im = blur.copy()
+    # photo nette en grand avec zoom lent + cadre doré
+    PW = 1000; PH_ = int(PW * ph.height / ph.width); z = 1 + .07 * clamp(lt / 6)
+    big = ph.resize((int(PW * z), int(PH_ * z)), Image.BICUBIC)
+    x, y = (big.width - PW) // 2, (big.height - PH_) // 2
+    crop = big.crop((x, y, x + PW, y + PH_)).convert("RGBA")
+    py = 520
+    d = ImageDraw.Draw(im); d.rounded_rectangle([(W - PW) / 2 - 8, py - 8, (W + PW) / 2 + 8, py + PH_ + 8], 30, fill=GOLD)
+    m = Image.new("L", (PW, PH_), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, PW - 1, PH_ - 1], 24, fill=255)
+    im.paste(crop, (int((W - PW) / 2), py), m)
+    if lt < .4: im.alpha_composite(Image.new("RGBA", (W, H), (255, 240, 200, int(255 * (1 - lt / .4)))))
+    im.alpha_composite(LOGO, (80, 250))
+    y = py + PH_ + 40
+    p = ease_back(prog(lt, .3, .5)); ctext(im, y + (1 - p) * 30, cfg["reponse"], font("InterDisplay-Black.otf", 84), WHITE, clamp(p)); y += 110
+    b = cfg.get("bien", {})
+    p = ease_out(prog(lt, .8, .4)); ctext(im, y, b.get("ligne", ""), font("Inter-SemiBold.otf", 46), WHITE, p); y += 76
+    p = ease_back(prog(lt, 1.1, .45))
+    if p > 0 and b.get("prix"):
+        fP = font("InterDisplay-Black.otf", 78); w = tw(b["prix"], fP) + 90
+        pill = Image.new("RGBA", (int(w), 116), (0, 0, 0, 0)); dp = ImageDraw.Draw(pill)
+        dp.rounded_rectangle([0, 0, w - 1, 115], 58, fill=CORAL); dp.text((45, 12), b["prix"], font=fP, fill=WHITE)
+        pill = pill.resize((max(1, int(w * p)), max(1, int(116 * p))), Image.BICUBIC)
+        im.alpha_composite(pill, (int(W / 2 - pill.width / 2), int(y + 58 - pill.height / 2)))
+    y += 140
+    if cfg.get("cta"): ctext(im, y, cfg["cta"], font("Inter-ExtraBold.otf", 44), GOLD_L, ease_out(prog(lt, 1.6, .4)))
     return im
 
 def bien_scene(im, lt, cfg):

@@ -1,0 +1,7 @@
+{"jour": 3, "type": "devinette", "duree": 19,
+ "titre": "Devinez ce qui se cache derrière cette porte !",
+ "indices": ["on y baisse la lumière", "un écran géant", "des fauteuils rouges et des affiches"],
+ "reponse": "Une salle de cinéma !",
+ "photo": "photos/cinema_hussigny.jpg",
+ "bien": {"ligne": "Maison à vendre · Hussigny-Godbrange", "prix": "325 000 €"},
+ "cta": "Écrivez-moi CINÉMA pour visiter"}

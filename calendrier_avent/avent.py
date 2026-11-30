@@ -79,6 +79,55 @@ def background(t):
         if k > .1: star(d, x, y, r * k, (*GOLD_L, int(220 * k)))
     return im
 
+# ---------- fonds variés pour l'écran du contenu et l'écran de fin (le calendrier, lui, ne change pas) ----------
+def _grad(c1, c2, diag=False):
+    g_ = Image.linear_gradient("L").resize((W, H))
+    if diag: g_ = g_.rotate(-30, resample=Image.BICUBIC, expand=False, fillcolor=128)
+    return Image.composite(Image.new("RGB", (W, H), c2), Image.new("RGB", (W, H), c1), g_).convert("RGBA")
+def _soft(im, shapes, blur):
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    for kind, box, col in shapes: getattr(d, kind)(box, fill=col)
+    im.alpha_composite(lay.filter(ImageFilter.GaussianBlur(blur))); return im
+def _theme_bgs():
+    out = {}
+    out["ciel"] = BG.copy()
+    nuit = _grad((44, 92, 160), (18, 42, 88)); out["nuit"] = _soft(nuit, [("ellipse", [-200, 500, W + 200, 1400], (109, 178, 237, 70))], 160)
+    cor = _grad((236, 136, 112), (200, 92, 74)); out["corail"] = _soft(cor, [("ellipse", [-300, 400, W + 300, 1400], (255, 255, 255, 40))], 170)
+    dia = BG.copy(); d = ImageDraw.Draw(dia)
+    d.polygon([(0, 1740), (W, 1590), (W, H), (0, H)], fill=(52, 112, 186)); d.line([(0, 1740), (W, 1590)], fill=GOLD, width=8)
+    d.polygon([(0, 0), (W, 0), (W, 110), (0, 215)], fill=(52, 112, 186)); d.line([(0, 215), (W, 110)], fill=GOLD, width=8)
+    out["diagonale"] = dia
+    hal = BG.copy()
+    out["halo"] = _soft(hal, [("ellipse", [-160, 140, 300, 600], (255, 228, 150, 70)), ("ellipse", [780, 1380, 1240, 1840], (255, 228, 150, 70)),
+                              ("ellipse", [820, 260, 1160, 600], (255, 255, 255, 55)), ("ellipse", [-100, 1380, 260, 1740], (255, 255, 255, 50)),
+                              ("ellipse", [880, 900, 1060, 1080], (255, 228, 150, 60)), ("ellipse", [30, 820, 170, 960], (255, 255, 255, 50))], 22)
+    ray = BG.copy(); lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    for k in range(18):
+        a0 = k * math.pi * 2 / 18; a1 = a0 + math.pi / 30
+        d.polygon([(W / 2, 260), (W / 2 + 2600 * math.cos(a0), 260 + 2600 * math.sin(a0)), (W / 2 + 2600 * math.cos(a1), 260 + 2600 * math.sin(a1))], fill=(255, 255, 255, 26))
+    ray.alpha_composite(lay.filter(ImageFilter.GaussianBlur(3))); out["rayons"] = ray
+    return out
+THEME_ORDER = ["ciel", "nuit", "corail", "diagonale", "halo", "rayons"]
+THEME_BG = _theme_bgs()
+THEME = "ciel"
+ACC = CORAL                      # couleur d'accent (pastilles, numéros, badge) : bleu foncé sur fond corail
+def set_theme(day, name=None):
+    global THEME, ACC
+    THEME = name or THEME_ORDER[(max(day, 1) - 1) % len(THEME_ORDER)]
+    ACC = BLUE_DD if THEME == "corail" else CORAL
+
+def tbackground(t):
+    """Fond de l'écran contenu / fin selon le thème de la case."""
+    im = THEME_BG[THEME].copy(); d = ImageDraw.Draw(im, "RGBA")
+    for x, y, r, v in SNOW:
+        yy = (y + v * t) % H; d.ellipse([x - r, yy - r, x + r, yy + r], fill=(255, 255, 255, 140))
+    n = 40 if THEME == "nuit" else 26
+    for x, y, r, ph, f in (GLITTER + GLITTER2)[:n]:
+        k = max(0, math.sin(t * f + ph))
+        if k > .1: star(d, x, y, r * k, (*GOLD_L, int(220 * k)))
+    return im
+GLITTER2 = [(rnd.uniform(20, W - 20), rnd.uniform(20, H - 20), rnd.uniform(5, 12), rnd.uniform(0, 6.28), rnd.uniform(1.5, 3)) for _ in range(14)]
+
 f_logo, f_logo2 = font("InterDisplay-Black.otf", 72), font("Inter-Bold.otf", 19)
 LOGO = Image.new("RGBA", (230, 120), (0, 0, 0, 0)); _l = ImageDraw.Draw(LOGO)
 _l.text((0, -6), "iad", font=f_logo, fill=WHITE); _l.text((3, 82), "IMMOBILIER", font=f_logo2, fill=WHITE)
@@ -237,7 +286,7 @@ LABELS = {"lancement": "C'EST PARTI !", "devinette": "LA DEVINETTE DU JOUR", "co
 
 def badge(day, sc=1.0):
     s = 170; im = Image.new("RGBA", (s + 40, s + 40), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle([20, 20, s + 20, s + 20], 34, fill=CORAL, outline=GOLD, width=6)
+    d.rounded_rectangle([20, 20, s + 20, s + 20], 34, fill=ACC, outline=GOLD, width=6)
     if day == 0:
         star(d, 20 + s / 2, 20 + s / 2, 62, WHITE)
     else:
@@ -247,7 +296,7 @@ def badge(day, sc=1.0):
     return im
 
 def content_scene(t, cfg, t0):
-    lt = t - t0; im = background(t); day = cfg["jour"]
+    lt = t - t0; im = tbackground(t); day = cfg["jour"]
     im.alpha_composite(LOGO, (80, 250))
     b = ease_back(prog(lt, .05, .5))
     if b > 0:
@@ -278,7 +327,7 @@ def content_scene(t, cfg, t0):
         p = ease_out(prog(lt, .5 + k * .18, .45)); ctext(im, y + (1 - p) * 40, l, fT, WHITE, p); y += LT
     y += 25
     pl = ease_out(prog(lt, 1.1, .4))
-    if pl > 0: ImageDraw.Draw(im).rounded_rectangle([W / 2 - 90 * pl, y, W / 2 + 90 * pl, y + 12], 6, fill=CORAL)
+    if pl > 0: ImageDraw.Draw(im).rounded_rectangle([W / 2 - 90 * pl, y, W / 2 + 90 * pl, y + 12], 6, fill=ACC)
     y += 65; k = 0
     for lines in paras:
         for l in lines:
@@ -289,7 +338,7 @@ def content_scene(t, cfg, t0):
         p = ease_back(prog(lt, 1.6 + k * .22, .45))
         if p > 0:
             pill = Image.new("RGBA", (int(w), 104), (0, 0, 0, 0)); dp = ImageDraw.Draw(pill)
-            dp.rounded_rectangle([0, 0, w - 1, 103], 52, fill=CORAL); dp.text((45, (104 - cs) / 2 - cs * .12), cfg["cta"], font=fC, fill=WHITE)
+            dp.rounded_rectangle([0, 0, w - 1, 103], 52, fill=ACC); dp.text((45, (104 - cs) / 2 - cs * .12), cfg["cta"], font=fC, fill=WHITE)
             pill = pill.resize((max(1, int(pill.width * p)), max(1, int(104 * p))), Image.BICUBIC)
             im.alpha_composite(pill, (int(W / 2 - pill.width / 2), int(y + 30 + 52 - pill.height / 2)))
     return im
@@ -301,7 +350,7 @@ def cta_block(im, txt, y, p, maxw=940):
     lh = int(cs * 1.3); w = max(tw(l, fC) for l in lines) + 90; h = len(lines) * lh + 50
     if p <= 0: return y + h
     pill = Image.new("RGBA", (int(w), int(h)), (0, 0, 0, 0)); dp = ImageDraw.Draw(pill)
-    dp.rounded_rectangle([0, 0, w - 1, h - 1], 40, fill=CORAL)
+    dp.rounded_rectangle([0, 0, w - 1, h - 1], 40, fill=ACC)
     for k, l in enumerate(lines): dp.text(((w - tw(l, fC)) / 2, 22 + k * lh), l, font=fC, fill=WHITE)
     pill = pill.resize((max(1, int(w * p)), max(1, int(h * p))), Image.BICUBIC)
     im.alpha_composite(pill, (int(W / 2 - pill.width / 2), int(y + h / 2 - pill.height / 2)))
@@ -328,7 +377,7 @@ def liste_scene(im, lt, cfg):
         if p > 0:
             w = tw(cfg["reponse"], fR) + 70
             pl = Image.new("RGBA", (int(w), 86), (0, 0, 0, 0)); dp = ImageDraw.Draw(pl)
-            dp.rounded_rectangle([0, 0, w - 1, 85], 43, fill=WHITE); dp.text((35, 14), cfg["reponse"], font=fR, fill=CORAL)
+            dp.rounded_rectangle([0, 0, w - 1, 85], 43, fill=WHITE); dp.text((35, 14), cfg["reponse"], font=fR, fill=ACC)
             pl = pl.resize((max(1, int(w * p)), max(1, int(86 * p))), Image.BICUBIC).rotate(-2, expand=True, resample=Image.BICUBIC)
             im.alpha_composite(pl, (int(W / 2 - pl.width / 2), int(y + 43 - pl.height / 2)))
         y += ri
@@ -339,7 +388,7 @@ def liste_scene(im, lt, cfg):
             cx, cy = 110 + dx, y + nr + 2
             r = nr * ease_back(prog(lt, a, .45))
             if r > 1:
-                d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=CORAL, outline=GOLD, width=4)
+                d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=ACC, outline=GOLD, width=4)
                 n = str(i + 1); d.text((cx - tw(n, fN) / 2, cy - fN.size * .62), n, font=fN, fill=WHITE)
             atext(im, (185 + dx, y + 2), it[0], fI, WHITE, p)
             if len(it) > 1: atext(im, (187 + dx, y + ii * 1.25), it[1], fS, GOLD_L, p, shadow=False)
@@ -362,7 +411,7 @@ def xmas_door(im, p_open, t):
     ang = p_open * math.radians(100); c = math.cos(ang); bulge = 40 * math.sin(ang)
     if c <= -.95: return
     far = x0 + DOOR_W * c
-    col = CORAL if c > 0 else (150, 70, 58)
+    col = ACC if c > 0 else tuple(int(v * .65) for v in ACC)
     d.polygon([(x0, y0), (far, y0 - bulge), (far, y1 + bulge), (x0, y1)], fill=col)
     if c > .3:                                                                      # détails visibles porte fermée / entrouverte
         def X(u): return x0 + (far - x0) * u
@@ -456,7 +505,7 @@ def reveal_scene(lt, cfg, t):
     if p > 0 and b.get("prix"):
         fP = font("InterDisplay-Black.otf", 78); w = tw(b["prix"], fP) + 90
         pill = Image.new("RGBA", (int(w), 116), (0, 0, 0, 0)); dp = ImageDraw.Draw(pill)
-        dp.rounded_rectangle([0, 0, w - 1, 115], 58, fill=CORAL); dp.text((45, 12), b["prix"], font=fP, fill=WHITE)
+        dp.rounded_rectangle([0, 0, w - 1, 115], 58, fill=ACC); dp.text((45, 12), b["prix"], font=fP, fill=WHITE)
         pill = pill.resize((max(1, int(w * p)), max(1, int(116 * p))), Image.BICUBIC)
         im.alpha_composite(pill, (int(W / 2 - pill.width / 2), int(y + 58 - pill.height / 2)))
     y += 140
@@ -490,7 +539,7 @@ def bien_scene(im, lt, cfg):
     if p > 0 and b.get("prix"):
         fP = font("InterDisplay-Black.otf", 80); w = tw(b["prix"], fP) + 90
         pill = Image.new("RGBA", (int(w), 120), (0, 0, 0, 0)); dp = ImageDraw.Draw(pill)
-        dp.rounded_rectangle([0, 0, w - 1, 119], 60, fill=CORAL); dp.text((45, 12), b["prix"], font=fP, fill=WHITE)
+        dp.rounded_rectangle([0, 0, w - 1, 119], 60, fill=ACC); dp.text((45, 12), b["prix"], font=fP, fill=WHITE)
         pill = pill.resize((max(1, int(pill.width * p)), max(1, int(120 * p))), Image.BICUBIC)
         im.alpha_composite(pill, (int(W / 2 - pill.width / 2), int(y + 10 + 60 - pill.height / 2)))
     if b.get("details"): ctext(im, y + 145, b["details"], font("Inter-SemiBold.otf", 40), WHITE, ease_out(prog(lt, 1.6, .4)))
@@ -508,7 +557,7 @@ def icon(d, kind, x, y):
         d.ellipse([x + 33, y + 7, x + 39, y + 13], fill=c)
 
 def ending(t, cfg, t0):
-    lt = t - t0; im = background(t); day = cfg["jour"]
+    lt = t - t0; im = tbackground(t); day = cfg["jour"]
     im.alpha_composite(LOGO, (80, 250))
     if day == 0:
         l1, l2 = "La case n°1", "vous attend dès maintenant"
@@ -528,7 +577,7 @@ def ending(t, cfg, t0):
     a = ease_out(prog(lt, .9, .5)); dx = (1 - a) * -60
     atext(im, (70 + dx, 1030), "Laura Alvaro", font("InterDisplay-Black.otf", 60), WHITE, a)
     atext(im, (72 + dx, 1110), "Conseillère en immobilier iad", font("Inter-Medium.otf", 30), WHITE, a)
-    if a > .05: ImageDraw.Draw(im).line([(72 + dx, 1166), (72 + dx + 100 * a, 1166)], fill=CORAL, width=6)
+    if a > .05: ImageDraw.Draw(im).line([(72 + dx, 1166), (72 + dx + 100 * a, 1166)], fill=ACC, width=6)
     for k, (kind, s_) in enumerate([("tel", "07 50 40 80 37"), ("mail", "laura.alvaro@iadfrance.fr"), ("insta", "@laura.alvaro.iadfrance")]):
         b = ease_out(prog(lt, 1.1 + k * .15, .4)); y = 1200 + k * 72; xx = 72 + (1 - b) * -60
         if b <= .01: continue
@@ -585,6 +634,7 @@ def cover(cfg, path):
 
 if __name__ == "__main__":
     cfg = json.load(open(sys.argv[1]))
+    set_theme(cfg["jour"], cfg.get("fond"))
     DUR = float(cfg.get("duree", 15)); T_END = DUR - 4.0
     os.makedirs(os.path.join(HERE, "sorties"), exist_ok=True)
     base = os.path.join(HERE, "sorties", f"jour{cfg['jour']:02d}")

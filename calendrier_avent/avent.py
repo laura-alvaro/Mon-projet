@@ -256,6 +256,8 @@ def content_scene(t, cfg, t0):
     ctext(im, 600, (f"JOUR {day}  ·  " if day else "") + LABELS[cfg["type"]], font("Inter-ExtraBold.otf", 40), GOLD_L, ease_out(prog(lt, .3, .4)))
     if cfg["type"] == "bien":
         return bien_scene(im, lt, cfg)
+    if cfg.get("liste"):
+        return liste_scene(im, lt, cfg)
     # titre (gros) puis texte, révélés ligne par ligne, bloc centré verticalement
     # taille automatique : le bloc doit tenir entre y=680 et y=1540 (zones sûres story/réel)
     for k_ in range(12):
@@ -288,6 +290,52 @@ def content_scene(t, cfg, t0):
             dp.rounded_rectangle([0, 0, w - 1, 103], 52, fill=CORAL); dp.text((45, (104 - cs) / 2 - cs * .12), cfg["cta"], font=fC, fill=WHITE)
             pill = pill.resize((max(1, int(pill.width * p)), max(1, int(104 * p))), Image.BICUBIC)
             im.alpha_composite(pill, (int(W / 2 - pill.width / 2), int(y + 30 + 52 - pill.height / 2)))
+    return im
+
+def cta_block(im, txt, y, p, maxw=940):
+    """Pastille corail multi-lignes (appel à l'action)."""
+    cs = 44
+    fC = font("Inter-ExtraBold.otf", cs); lines = wrap(txt, fC, maxw)
+    lh = int(cs * 1.3); w = max(tw(l, fC) for l in lines) + 90; h = len(lines) * lh + 50
+    if p <= 0: return y + h
+    pill = Image.new("RGBA", (int(w), int(h)), (0, 0, 0, 0)); dp = ImageDraw.Draw(pill)
+    dp.rounded_rectangle([0, 0, w - 1, h - 1], 40, fill=CORAL)
+    for k, l in enumerate(lines): dp.text(((w - tw(l, fC)) / 2, 22 + k * lh), l, font=fC, fill=WHITE)
+    pill = pill.resize((max(1, int(w * p)), max(1, int(h * p))), Image.BICUBIC)
+    im.alpha_composite(pill, (int(W / 2 - pill.width / 2), int(y + h / 2 - pill.height / 2)))
+    return y + h
+
+def liste_scene(im, lt, cfg):
+    """Question en gros, puis réponse courte, puis critères révélés un par un, puis appel à l'action."""
+    fQ = font("InterDisplay-Black.otf", 62); fR = font("Inter-ExtraBold.otf", 50)
+    fI = font("Inter-ExtraBold.otf", 50); fS = font("Inter-Medium.otf", 36); fN = font("InterDisplay-Black.otf", 54)
+    y = 650
+    for k, l in enumerate(wrap(cfg["titre"], fQ, 990)):
+        p = ease_out(prog(lt, .4 + k * .15, .45)); ctext(im, y + (1 - p) * 40, l, fQ, WHITE, p); y += 74
+    y += 22
+    if cfg.get("reponse"):
+        p = ease_back(prog(lt, 2.0, .45))
+        if p > 0:
+            w = tw(cfg["reponse"], fR) + 70
+            pl = Image.new("RGBA", (int(w), 86), (0, 0, 0, 0)); dp = ImageDraw.Draw(pl)
+            dp.rounded_rectangle([0, 0, w - 1, 85], 43, fill=WHITE); dp.text((35, 14), cfg["reponse"], font=fR, fill=CORAL)
+            pl = pl.resize((max(1, int(w * p)), max(1, int(86 * p))), Image.BICUBIC).rotate(-2, expand=True, resample=Image.BICUBIC)
+            im.alpha_composite(pl, (int(W / 2 - pl.width / 2), int(y + 43 - pl.height / 2)))
+        y += 110
+    for i, it in enumerate(cfg["liste"]):
+        a = 2.7 + i * .9; p = ease_out(prog(lt, a, .45))
+        if p > 0:
+            dx = (1 - p) * 140; d = ImageDraw.Draw(im, "RGBA")
+            cx, cy = 110 + dx, y + 46
+            r = 44 * ease_back(prog(lt, a, .45))
+            if r > 1:
+                d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=CORAL, outline=GOLD, width=4)
+                n = str(i + 1); d.text((cx - tw(n, fN) / 2, cy - fN.size * .62), n, font=fN, fill=WHITE)
+            atext(im, (180 + dx, y + 4), it[0], fI, WHITE, p)
+            if len(it) > 1: atext(im, (182 + dx, y + 64), it[1], fS, GOLD_L, p, shadow=False)
+        y += 112
+    y += 14
+    cta_block(im, cfg["cta"], y, ease_back(prog(lt, 2.7 + len(cfg["liste"]) * .9 + .3, .5)))
     return im
 
 def bien_scene(im, lt, cfg):
@@ -365,7 +413,7 @@ def ending(t, cfg, t0):
     return im
 
 # ---------- montage ----------
-T_CONTENT, T_END = 3.2, 11.0
+T_CONTENT, T_END = 3.2, 11.0   # T_END recalculé si "duree" est donné
 def frame(t, cfg):
     day = cfg["jour"]
     scene = launch_scene if day == 0 else calendar_scene
@@ -412,6 +460,7 @@ def cover(cfg, path):
 
 if __name__ == "__main__":
     cfg = json.load(open(sys.argv[1]))
+    DUR = float(cfg.get("duree", 15)); T_END = DUR - 4.0
     os.makedirs(os.path.join(HERE, "sorties"), exist_ok=True)
     base = os.path.join(HERE, "sorties", f"jour{cfg['jour']:02d}")
     cover(cfg, base + "_couverture.png")

@@ -1,0 +1,7 @@
+{"jour": 2, "type": "question", "duree": 17,
+ "titre": "Deux maisons de 100 m² dans la même rue valent-elles forcément le même prix ?",
+ "reponse": "Pas forcément !",
+ "liste": [["L'état général et le DPE", "travaux à prévoir, étiquette énergie"],
+           ["L'exposition et la luminosité", "orientation, vue, vis-à-vis"],
+           ["Les extérieurs", "terrain, garage, stationnement"]],
+ "cta": "Écrivez-moi ESTIMATION avec votre commune pour un avis de valeur offert."}

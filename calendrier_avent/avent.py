@@ -257,27 +257,35 @@ def content_scene(t, cfg, t0):
     if cfg["type"] == "bien":
         return bien_scene(im, lt, cfg)
     # titre (gros) puis texte, révélés ligne par ligne, bloc centré verticalement
-    fT = font("InterDisplay-Black.otf", 104); fX = font("Inter-SemiBold.otf", 58); fC = font("Inter-ExtraBold.otf", 52)
-    tl = wrap(cfg["titre"], fT, 950)
-    paras = [wrap(p_, fX, 940) for p_ in cfg.get("texte", [])]
-    hh = len(tl) * 120 + 90 + sum(len(p_) * 78 + 26 for p_ in paras) + (150 if cfg.get("cta") else 0)
+    # taille automatique : le bloc doit tenir entre y=680 et y=1540 (zones sûres story/réel)
+    for k_ in range(12):
+        sT, sX = 104 - k_ * 6, 58 - k_ * 2.5
+        fT = font("InterDisplay-Black.otf", int(sT)); fX = font("Inter-SemiBold.otf", int(sX))
+        LT, LX_ = int(sT * 1.16), int(sX * 1.35)
+        tl = wrap(cfg["titre"], fT, 950)
+        paras = [wrap(p_, fX, 940) for p_ in cfg.get("texte", [])]
+        hh = len(tl) * LT + 90 + sum(len(p_) * LX_ + 26 for p_ in paras) + (150 if cfg.get("cta") else 0)
+        if hh <= 860: break
+    cs = 52
+    while cfg.get("cta") and tw(cfg["cta"], font("Inter-ExtraBold.otf", cs)) > 860: cs -= 2
+    fC = font("Inter-ExtraBold.otf", cs)
     y = max(680, 680 + (1530 - 680 - hh) / 2)
     for k, l in enumerate(tl):
-        p = ease_out(prog(lt, .5 + k * .18, .45)); ctext(im, y + (1 - p) * 40, l, fT, WHITE, p); y += 120
+        p = ease_out(prog(lt, .5 + k * .18, .45)); ctext(im, y + (1 - p) * 40, l, fT, WHITE, p); y += LT
     y += 25
     pl = ease_out(prog(lt, 1.1, .4))
     if pl > 0: ImageDraw.Draw(im).rounded_rectangle([W / 2 - 90 * pl, y, W / 2 + 90 * pl, y + 12], 6, fill=CORAL)
     y += 65; k = 0
     for lines in paras:
         for l in lines:
-            p = ease_out(prog(lt, 1.4 + k * .22, .4)); ctext(im, y + (1 - p) * 30, l, fX, WHITE, p); y += 78; k += 1
+            p = ease_out(prog(lt, 1.4 + k * .22, .4)); ctext(im, y + (1 - p) * 30, l, fX, WHITE, p); y += LX_; k += 1
         y += 26
     if cfg.get("cta"):
         w = tw(cfg["cta"], fC) + 90
         p = ease_back(prog(lt, 1.6 + k * .22, .45))
         if p > 0:
             pill = Image.new("RGBA", (int(w), 104), (0, 0, 0, 0)); dp = ImageDraw.Draw(pill)
-            dp.rounded_rectangle([0, 0, w - 1, 103], 52, fill=CORAL); dp.text((45, 20), cfg["cta"], font=fC, fill=WHITE)
+            dp.rounded_rectangle([0, 0, w - 1, 103], 52, fill=CORAL); dp.text((45, (104 - cs) / 2 - cs * .12), cfg["cta"], font=fC, fill=WHITE)
             pill = pill.resize((max(1, int(pill.width * p)), max(1, int(104 * p))), Image.BICUBIC)
             im.alpha_composite(pill, (int(W / 2 - pill.width / 2), int(y + 30 + 52 - pill.height / 2)))
     return im

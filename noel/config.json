@@ -3,9 +3,15 @@
   "fps": 30,
   "duree": 28,
   "biens": [
-    { "photo": null, "commune": "Commune", "type": "Type de bien", "surface": "Surface habitable", "prix": "Prix de vente" },
-    { "photo": null, "commune": "Commune", "type": "Type de bien", "surface": "Surface habitable", "prix": "Prix de vente" },
-    { "photo": null, "commune": "Commune", "type": "Type de bien", "surface": "Surface habitable", "prix": "Prix de vente" }
+    {
+      "photo": "assets/bien1_hussigny_cuisine.webp",
+      "commune": "Hussigny-Godbrange",
+      "type": "Maison",
+      "atouts": "Salle de cinéma · Piscine",
+      "surface": "Surface habitable : 260 m²",
+      "prix": "325 000 €",
+      "dpe": "D"
+    }
   ],
   "contact": {
     "nom": "Laura Alvaro",

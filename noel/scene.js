@@ -597,26 +597,42 @@ function drawPlaceholder(i, sc) {
   ctx.restore();
 }
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+const DPE_COL = { A: '#009C6D', B: '#52B153', C: '#A5CC74', D: '#F4E70F', E: '#F0B50F', F: '#EB8235', G: '#D7221F' };
 function drawBienCard(b, i, t, s0, s1) {
   const pin = eoq(prog(t, s0 + .35, s0 + 1.0)), pout = eio(prog(t, s1 - .45, s1 - .05));
   const a = pin * (1 - pout);
   if (a <= 0) return;
-  const x = 76, wC = 868, y0 = 1148 + (1 - pin) * 70 - pout * 30, hC = 376;
+  const extra = b.atouts ? 50 : 0;               // ligne optionnelle d'atouts fournis par Laura
+  const hC = 376 + extra, base = 1524 - hC;      // le bas de la fiche reste au-dessus de la zone d'interface
+  const x = 76, wC = 868, y0 = base + (1 - pin) * 70 - pout * 30;
   ctx.save(); ctx.globalAlpha = a;
   ctx.shadowColor = 'rgba(10,30,60,.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
   roundRect(x, y0, wC, hC, 34); ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fill();
   ctx.shadowColor = 'transparent';
   ctx.strokeStyle = 'rgba(205,170,105,.9)'; ctx.lineWidth = 2.5; roundRect(x + 10, y0 + 10, wC - 20, hC - 20, 26); ctx.stroke();
   ctx.restore();
-  const L = x + 54, maxW = wC - 108;
-  const line = (segs, font, size, y, d, extra = {}) => revealLines([{ segs, font, size, y: y0 - 1148 + y, align: 'left', x: L, fit: maxW, shadow: false, alpha: a, ...extra }], t, s0 + d, null, { stagger: .012, dur: .5, rise: 14 });
+  const L = x + 54, maxW = wC - 108, oy = y0 - 1148;
+  const line = (segs, font, size, y, d, ex = {}) => revealLines([{ segs, font, size, y: oy + y, align: 'left', x: L, fit: maxW, shadow: false, alpha: a, ...ex }], t, s0 + d, null, { stagger: .012, dur: .5, rise: 14 });
   line([[b.commune.toUpperCase(), COL.blueDeep]], '700 {s} Montserrat', 30, 1222, .55, { ls: 5 });
   line([[b.type, COL.navy]], '600 {s} Playfair', 60, 1298, .65);
-  line([[b.surface, COL.navy2]], '500 {s} Montserrat', 36, 1356, .75);
+  if (b.atouts) line([[b.atouts, COL.goldDeep]], '600 {s} Montserrat', 34, 1350, .72);
+  line([[b.surface, COL.navy2]], '500 {s} Montserrat', 36, 1356 + extra, .78);
   // filet doré
   const lw = maxW * eo(prog(t, s0 + .85, s0 + 1.4));
-  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = goldGrad(L, 0, L + maxW, 0); ctx.fillRect(L, y0 - 1148 + 1388, lw, 3); ctx.restore();
-  line([[b.prix, COL.navy]], '700 {s} Playfair', 72, 1472, .9);
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = goldGrad(L, 0, L + maxW, 0); ctx.fillRect(L, oy + 1388 + extra, lw, 3); ctx.restore();
+  line([[b.prix, COL.navy]], '700 {s} Montserrat', 66, 1470 + extra, .9, { fit: b.dpe ? maxW - 190 : maxW });
+  if (b.dpe) { // étiquette DPE (mention obligatoire dans une annonce)
+    const da = a * eo(prog(t, s0 + 1.0, s0 + 1.5)), bx = L + maxW - 150, by = oy + 1414 + extra;
+    const k = String(b.dpe).toUpperCase();
+    ctx.save(); ctx.globalAlpha = da;
+    roundRect(bx, by, 150, 76, 16); ctx.fillStyle = '#F2F5F8'; ctx.fill();
+    ctx.fillStyle = COL.navy2; setFont('600 {s} Montserrat', 24); ctx.textAlign = 'left'; ctx.letterSpacing = '2px'; ctx.fillText('DPE', bx + 16, by + 48);
+    ctx.letterSpacing = '0px';
+    roundRect(bx + 86, by + 10, 56, 56, 12); ctx.fillStyle = DPE_COL[k] || '#999'; ctx.fill();
+    ctx.fillStyle = 'ABCD'.includes(k) && k !== 'A' ? COL.navy : '#FFFFFF'; if (k === 'A') ctx.fillStyle = '#fff';
+    setFont('700 {s} Montserrat', 38); ctx.textAlign = 'center'; ctx.fillText(k, bx + 114, by + 52);
+    ctx.restore();
+  }
 }
 function drawBiens(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);

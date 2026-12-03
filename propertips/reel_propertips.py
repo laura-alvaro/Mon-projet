@@ -180,13 +180,13 @@ def bg_orange(t, seed=0):
 # ---------- scenes ----------
 def scene_hook():
     els = []
-    q = band("Tu entends", F(F_BLACK, 78), angle=2)
+    q = band("Quelqu'un vend", F(F_BLACK, 78), angle=2)
     els.append(El(q, 110, 270, 0.0, "left"))
-    q2 = band("« On vend » ?", F(F_BLACK, 104), angle=-2)
+    q2 = band("autour de toi ?", F(F_BLACK, 92), angle=-2)
     els.append(El(q2, W - q2.width - 90, 395, 0.25, "right"))
-    ear = emoji("👂", 110)
+    ear = emoji("🏡", 110)
     els.append(El(ear, 90, 410, 0.55, "pop"))
-    sub = text_img("Autour de toi, un voisin, un collègue, ta famille...", F(F_B, 46))
+    sub = text_img("Cette info peut te rapporter de l'argent", F(F_B, 46))
     els.append(El(sub, "c", 600, 0.7))
     card, pad = shadow(laura_card(1060), r=22, op=110)
     els.append(El(card, (W - card.width) // 2, 790 - pad, 0.35, "up", 0.6))
@@ -195,8 +195,8 @@ def scene_hook():
 
 def scene_money():
     els = []
-    top = band("TOP", F(F_BLACK, 120))
-    rem = band("RÉMUNÉRATION", F(F_BLACK, 92))
+    top = band("RECORD", F(F_BLACK, 120))
+    rem = band("DU MOIS", F(F_BLACK, 120))
     fire = emoji("🔥", 120)
     els.append(El(top, (W - rem.width) // 2 + 60, 270, 0.0, "left"))
     els.append(El(fire, (W - rem.width) // 2 + 60 + top.width + 10, 262, 0.35, "pop"))
@@ -205,8 +205,8 @@ def scene_money():
     els.append(El(nov, 150, 620, 0.4))
     brut = text_img("BRUT", F(F_BI, 80)).rotate(4, resample=Image.BICUBIC, expand=True)
     els.append(El(brut, W - brut.width - 130, 1010, 1.4, "pop"))
-    l1 = text_img("pour UNE seule recommandation", F(F_XB, 56))
-    l2 = text_img("d'un bien à vendre*", F(F_XB, 56))
+    l1 = text_img("touchés par un tipser", F(F_XB, 56))
+    l2 = text_img("pour un seul contact vendeur*", F(F_XB, 56))
     els.append(El(l1, "c", 1150, 1.6)); els.append(El(l2, "c", 1225, 1.75))
     fn = text_img(FOOTNOTE, F(F_M, 30), maxw=W - 180)
     els.append(El(fn, "c", 1350, 1.9))
@@ -249,20 +249,20 @@ def step_row(num, text, bold, y, t0, fsz=50):
 
 
 def scene_how():
-    els = [El(band("Comment ça marche ?", F(F_BLACK, 76), angle=-2), "c", 270, 0.0, "pop")]
-    els.append(step_row("1", "Tu recommandes", "un bien à vendre", 520, 0.4))
-    els.append(step_row("2", "Le propriétaire est contacté", "par un conseiller iad", 760, 0.9))
-    els.append(step_row("3", "La vente se concrétise :", "tu es rémunéré", 1020, 1.4))
+    els = [El(band("C'est simple", F(F_BLACK, 84), angle=-2), "c", 270, 0.0, "pop")]
+    els.append(step_row("1", "Tu repères un projet de vente", "et tu le signales dans l'app", 520, 0.4))
+    els.append(step_row("2", "Un conseiller iad", "s'occupe de tout", 760, 0.9))
+    els.append(step_row("3", "Le bien est vendu ?", "Tu touches ta part", 1020, 1.4))
     m = emoji("💰", 120)
     els.append(El(m, W - 220, 1240, 1.9, "pop"))
     return els, 4.0, 2
 
 
 def scene_join():
-    els = [El(band("Inscris-toi avec moi", F(F_BLACK, 76), angle=2), "c", 270, 0.0, "pop")]
-    els.append(step_row("1", "Télécharge l'app", "propertips", 470, 0.35, 48))
-    els.append(step_row("2", "Va sur", "Créer mon compte", 660, 0.75, 48))
-    els.append(step_row("3", "Indique mon ID", None, 850, 1.15, 48))
+    els = [El(band("Rejoins mon équipe", F(F_BLACK, 80), angle=2), "c", 270, 0.0, "pop")]
+    els.append(step_row("1", "Installe l'appli", "propertips", 470, 0.35, 48))
+    els.append(step_row("2", "Clique sur", "Créer mon compte", 660, 0.75, 48))
+    els.append(step_row("3", "Renseigne mon code", None, 850, 1.15, 48))
     # gros encart ID + prenom
     card = layer(900, 330)
     d = ImageDraw.Draw(card)
@@ -274,7 +274,7 @@ def scene_join():
     card = card.rotate(-2, resample=Image.BICUBIC, expand=True)
     card, pad = shadow(card, r=16, op=80)
     els.append(El(card, (W - card.width) // 2, 1000 - pad, 1.45, "pop", 0.5))
-    note = text_img("pour être bien rattaché(e) à moi", F(F_B, 44))
+    note = text_img("et je t'accompagne pour ta 1re reco", F(F_B, 44))
     els.append(El(note, "c", 1370, 2.0))
     return els, 4.6, 3
 
@@ -283,7 +283,7 @@ def scene_outro():
     els = []
     card, pad = shadow(laura_card(880), r=22, op=110)
     els.append(El(card, (W - card.width) // 2, 255 - pad + 20, 0.0, "up", 0.5))
-    l = band("Le lien est dans la légende", F(F_BLACK, 58), angle=-2)
+    l = band("Inscription en légende", F(F_BLACK, 62), angle=-2)
     els.append(El(l, "c", 1160, 0.3, "pop"))
     pt = emoji("👇", 80)
     els.append(El(pt, "c", 1290, 0.6, "pop"))
@@ -344,9 +344,9 @@ def main():
 def cover():
     """Couverture 1080x1920, contenu clé dans le carré central 1080x1350 (aperçu de la grille)."""
     base = bg_orange(1.0, 0)
-    t = band("Combien rapporte", F(F_BLACK, 72), angle=2)
+    t = band("Ton entourage vend ?", F(F_BLACK, 72), angle=2)
     base.alpha_composite(t, ((W - t.width) // 2, 300))
-    t2 = band("UNE recommandation ?", F(F_BLACK, 72), angle=-2)
+    t2 = band("Fais-toi payer l'info", F(F_BLACK, 72), angle=-2)
     base.alpha_composite(t2, ((W - t2.width) // 2, 420))
     card = laura_card(820)
     card, pad = shadow(card, r=22, op=110)
@@ -357,7 +357,7 @@ def cover():
     d.rounded_rectangle([0, 0, 559, 299], 40, fill=WHITE)
     d.text((40, 30), "Novembre 2026", font=F(F_XB, 44), fill=ORANGE)
     d.text((36, 82), "3 100 €", font=F(F_BLACK, 128), fill=BLUE)
-    d.text((40, 228), "brut* pour 1 reco", font=F(F_XB, 42), fill=ORANGE)
+    d.text((40, 228), "brut* record du mois", font=F(F_XB, 42), fill=ORANGE)
     pill = pill.rotate(4, resample=Image.BICUBIC, expand=True)
     pill, pp = shadow(pill, r=16, op=90)
     base.alpha_composite(pill, (W - pill.width + pp - 40, 1080 - pp))

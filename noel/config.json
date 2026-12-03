@@ -11,6 +11,24 @@
       "surface": "Surface habitable : 260 m²",
       "prix": "325 000 €",
       "dpe": "D"
+    },
+    {
+      "photo": "assets/bien2_marville_facade.webp",
+      "commune": "Marville",
+      "type": "Maison",
+      "atouts": "Grange · 2 écuries",
+      "surface": "Surface habitable : 262 m²",
+      "prix": "109 000 €",
+      "dpe": "B"
+    },
+    {
+      "photo": "assets/bien3_pompey_salon.webp",
+      "commune": "Pompey",
+      "type": "Maison",
+      "atouts": "4 chambres",
+      "surface": "Surface habitable : 134 m²",
+      "prix": "239 000 €",
+      "dpe": "C"
     }
   ],
   "contact": {

@@ -651,7 +651,7 @@ function drawBiens(t) {
       // photo montrée en entier (rien n'est coupé), sur fond flouté de la même photo
       ctx.imageSmoothingQuality = 'high'; ctx.drawImage(IMGS['bb' + i], -60, -60, W + 120, H + 120);
       ctx.fillStyle = 'rgba(14,40,72,.25)'; ctx.fillRect(0, 0, W, H);
-      const k = lerp(1.0, 1.06, eio(u)), pw = W * k, ph = pw * img.height / img.width, cy = 800;
+      const k = lerp(1.0, 1.06, eio(u)), r = img.height / img.width, ph = Math.min(W * r, 760) * k, pw = ph / r, cy = 815;
       ctx.save(); ctx.shadowColor = 'rgba(5,20,40,.45)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18;
       ctx.drawImage(img, (W - pw) / 2 + dir * lerp(-10, 10, u), cy - ph / 2, pw, ph); ctx.restore();
     } else if (img) coverDraw(img, sc, dir * lerp(-18, 18, u), lerp(10, -10, u)); else drawPlaceholder(i, sc);

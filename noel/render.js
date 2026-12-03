@@ -23,6 +23,13 @@ const FPS = cfg.fps || 30, DUR = cfg.duree || 28;
   const canvas = await page.$('#c');
   const shot = async t => { await page.evaluate(t => window.renderFrame(t), t); return canvas.screenshot({ type: 'png' }); };
 
+  if (args.includes('--cover')) {
+    fs.mkdirSync(path.join(dir, 'sortie'), { recursive: true });
+    await page.evaluate(() => window.renderCover());
+    const f = path.join(dir, 'sortie', 'couverture_1080x1920.png');
+    fs.writeFileSync(f, await canvas.screenshot({ type: 'png' }));
+    console.log('OK', f); await browser.close(); return;
+  }
   const stills = opt('--stills');
   if (stills) {
     const outDir = opt('--dir') || path.join(dir, 'apercus');

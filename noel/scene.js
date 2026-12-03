@@ -913,6 +913,7 @@ function drawStory(t) {
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
 
   // textes
+  if (window.COVER) return;
   const TY = 500;
   revealLines([{ segs: [['Et si cette année…', '#FFFFFF']], font: 'italic 500 {s} Playfair', size: 96, y: TY, fit: 900 }], t, .55, 3.65, { stagger: .045, dur: .9 });
   revealLines([
@@ -978,5 +979,34 @@ window.renderFrame = function (t) {
   ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = .07;
   const r = rng(Math.floor(t * 30) + 1), ox = -Math.floor(r() * 384), oy = -Math.floor(r() * 384);
   for (let y = oy; y < H; y += 384) for (let x = ox; x < W; x += 384) ctx.drawImage(SPR.grain, x, y);
+  ctx.restore();
+};
+
+/* ---------- photo de couverture (1080x1920, contenu clé dans le 4:5 central) ---------- */
+window.renderCover = function (t = 10.7) {
+  window.COVER = true;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  drawStory(t); drawSnow(t, 1, 2); drawDust(t, .8);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // voile en haut pour la lisibilité du titre
+  const g = ctx.createLinearGradient(0, 200, 0, 760); g.addColorStop(0, 'rgba(14,40,72,.45)'); g.addColorStop(1, 'rgba(14,40,72,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 760);
+  const T = 1e3;
+  revealLines([
+    { segs: [['Et si votre plus beau', '#FFFFFF']], font: 'italic 500 {s} Playfair', size: 80, y: 372, fit: 940 },
+    { segs: [['cadeau', COL.goldLight], [' était', '#FFFFFF']], font: 'italic 600 {s} Playfair', size: 92, y: 476, fit: 940, shadowCol: 'rgba(8,36,70,.65)' },
+    { segs: [['une maison\u00A0?', COL.goldLight]], font: 'italic 600 {s} Playfair', size: 104, y: 588, fit: 940, shadowCol: 'rgba(8,36,70,.65)' },
+  ], T, 0, null);
+  // pastille
+  const pw = 640, ph = 104, px = W / 2 - pw / 2, py = 1470;
+  ctx.save(); ctx.shadowColor = 'rgba(20,50,90,.4)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+  roundRect(px, py, pw, ph, ph / 2); ctx.fillStyle = COL.navy; ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = 'rgba(217,185,121,.95)'; ctx.lineWidth = 2.5; roundRect(px + 7, py + 7, pw - 14, ph - 14, ph / 2 - 7); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.letterSpacing = '1px';
+  setFont('600 {s} Montserrat', 38); ctx.fillText(N + ' maisons à découvrir', W / 2, py + 66);
+  ctx.restore();
+  ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = 'rgba(8,36,70,.5)'; ctx.shadowBlur = 14;
+  setFont('600 {s} Montserrat', 32); ctx.letterSpacing = '3px'; ctx.fillStyle = COL.navy; ctx.shadowColor = 'rgba(255,255,255,.8)';
+  ctx.fillText((CFG.contact.nom || '').toUpperCase() + '  ·  ' + (CFG.contact.reseau || ''), W / 2, 1765);
   ctx.restore();
 };

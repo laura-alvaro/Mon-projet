@@ -1,0 +1,17 @@
+{
+  "biens": [
+    {"photo": "photos/bien1.jpg", "commune": "Commune", "type": "Type de bien", "surface": "Surface habitable", "prix": "Prix de vente", "mention": ""},
+    {"photo": "photos/bien2.jpg", "commune": "Commune", "type": "Type de bien", "surface": "Surface habitable", "prix": "Prix de vente", "mention": ""},
+    {"photo": "photos/bien3.jpg", "commune": "Commune", "type": "Type de bien", "surface": "Surface habitable", "prix": "Prix de vente", "mention": ""}
+  ],
+  "contact": {
+    "nom": "Laura Alvaro",
+    "titre": "Conseillère indépendante en immobilier",
+    "reseau": "iad France",
+    "tel": "07 50 40 80 37",
+    "mail": "laura.alvaro@iadfrance.fr",
+    "insta": "@laura.alvaro.iadfrance"
+  },
+  "logo": null,
+  "portrait": null
+}

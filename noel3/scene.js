@@ -62,21 +62,21 @@ function lutin(t, x, y, s, o = {}) {
   // jambes + chaussures pointues
   for (const [lx, ph] of [[-18, 0], [18, Math.PI]]) {
     const lift = Math.max(0, Math.sin(walk + ph)) * 14;
-    ctx.strokeStyle = '#1E3B5C'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(lx, -58); ctx.lineTo(lx + st * 6, -12 - lift); ctx.stroke();
+    ctx.strokeStyle = '#24462F'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(lx, -58); ctx.lineTo(lx + st * 6, -12 - lift); ctx.stroke();
     ctx.fillStyle = goldGrad(lx - 20, -20, lx + 30, 0); ctx.beginPath();
     ctx.moveTo(lx - 12 + st * 6, -18 - lift); ctx.quadraticCurveTo(lx + 30, -16 - lift, lx + 34 + st * 6, -34 - lift); ctx.quadraticCurveTo(lx + 26, -2 - lift, lx - 14 + st * 6, -2 - lift); ctx.closePath(); ctx.fill();
   }
   // bras (derrière le corps pour le gauche)
   const arm = (side, a) => {
     ctx.save(); ctx.translate(side * 40, -118); ctx.rotate(a);
-    ctx.strokeStyle = '#2B4D70'; ctx.lineWidth = 15; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 62); ctx.stroke();
+    ctx.strokeStyle = '#3D7550'; ctx.lineWidth = 15; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 62); ctx.stroke();
     ctx.fillStyle = '#F1D2B6'; ctx.beginPath(); ctx.arc(0, 68, 10, 0, 7); ctx.fill();
     ctx.restore();
   };
   arm(-1, o.aL ?? .35);
   // corps (manteau)
   ctx.beginPath(); ctx.moveTo(-34, -150); ctx.bezierCurveTo(-64, -120, -66, -60, -50, -50); ctx.lineTo(50, -50); ctx.bezierCurveTo(66, -60, 64, -120, 34, -150); ctx.closePath();
-  const cg = ctx.createLinearGradient(-60, 0, 60, 0); cg.addColorStop(0, '#355C84'); cg.addColorStop(1, '#22426A'); ctx.fillStyle = cg; ctx.fill();
+  const cg = ctx.createLinearGradient(-60, 0, 60, 0); cg.addColorStop(0, '#4E8A5F'); cg.addColorStop(1, '#2C5E3E'); ctx.fillStyle = cg; ctx.fill();
   ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-52, -58, 104, 10);
   ctx.fillStyle = goldGrad(-50, -100, 50, -86); ctx.fillRect(-55, -98, 110, 12);
   ctx.fillStyle = '#F6E7C1'; ctx.fillRect(-9, -99, 18, 14);
@@ -116,7 +116,7 @@ function lutin(t, x, y, s, o = {}) {
   // bonnet pointu qui tombe sur les yeux (hatDown)
   const hd = o.hatDown || 0;
   ctx.save(); ctx.translate(0, hd * 30);
-  ctx.fillStyle = '#22426A'; ctx.beginPath(); ctx.moveTo(-46, -26);
+  ctx.fillStyle = '#2C5E3E'; ctx.beginPath(); ctx.moveTo(-46, -26);
   const tipx = 70 + Math.sin(t * 2.5) * 8, tipy = -100 + hd * 60;
   ctx.bezierCurveTo(-30, -90, 10, -120, tipx, tipy); ctx.bezierCurveTo(20, -80, 40, -50, 46, -26); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#FFFFFF'; roundRect(-50, -34, 100, 20, 10); ctx.fill();

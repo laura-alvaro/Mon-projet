@@ -18,7 +18,8 @@ function toUrl(p, base) {
   if (!p) return null;
   const abs = path.isAbsolute(p) ? p : path.join(base, p);
   if (!fs.existsSync(abs)) { console.warn('Fichier absent, ignoré : ' + abs); return null; }
-  return 'file://' + abs;
+  const ext = path.extname(abs).slice(1).toLowerCase().replace('jpg', 'jpeg');
+  return `data:image/${ext};base64,` + fs.readFileSync(abs).toString('base64');  // data URL : évite le canvas « tainted »
 }
 
 async function newPage(browser, cfg) {
@@ -43,6 +44,7 @@ async function grab(page, t, type = 'image/jpeg') {
     contact: raw.contact || {},
     logo: toUrl(raw.logo, base),
     portrait: toUrl(raw.portrait, base),
+    silhouette: toUrl(raw.silhouette, base),
   };
   const out = path.join(DIR, 'output');
   fs.mkdirSync(out, { recursive: true });

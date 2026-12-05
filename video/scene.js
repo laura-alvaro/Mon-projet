@@ -15,7 +15,7 @@ let CFG = {
              tel: '', mail: '', insta: '' },
   logo: null, portrait: null,
 };
-const IMG = { biens: [], logo: null, portrait: null };
+const IMG = { biens: [], logo: null, portrait: null, silhouette: null };
 
 /* ---------- outils ---------- */
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -805,11 +805,13 @@ function scene5(t) {
   // halo derrière les clés
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; spr(SP.warm, 540, 720, 900, 0.35 * eOut(seg(lt, 0.6, 1.6))); ctx.restore();
 
+  const SIL = !!IMG.silhouette;
+  const p1 = SIL ? 1 - eIO(seg(t, 23.9, 24.5)) : 1;   // avec silhouette : question + clés, puis Laura en buste
   revealText(t, ['Et si nous trouvions', 'ensemble votre', 'futur chez-vous ?'],
-    { y: 345, lh: 84, font: 'italic 500 68px PF', color: C.navy, start: 22.3, stagger: 0.07, rise: 18 });
+    { y: 345, lh: 84, font: 'italic 500 68px PF', color: C.navy, start: 22.3, stagger: 0.07, rise: 18, out: SIL ? 23.9 : null, outDur: 0.5 });
 
   // clés dorées suspendues à un ruban, balancement amorti
-  const ka = eOut(seg(lt, 0.6, 1.5));
+  const ka = eOut(seg(lt, 0.6, 1.5)) * p1;
   if (ka > 0) {
     const sw = 0.22 * Math.sin(2.4 * (lt - 0.6)) * Math.exp(-0.5 * Math.max(0, lt - 0.6)) + 0.03 * Math.sin(t * 1.3);
     ctx.save(); ctx.globalAlpha = ka;
@@ -832,6 +834,12 @@ function scene5(t) {
     }
   }
 
+  if (SIL) {
+    endSilhouette(t); drawSnow(t, 0.95, 0.55);
+    const fa = 1 - seg(t, 21.95, 22.5);
+    if (fa > 0) { ctx.fillStyle = `rgba(255,248,235,${eIO(fa)})`; ctx.fillRect(0, 0, W, H); }
+    return;
+  }
   // bloc identité
   const c = CFG.contact;
   const hasPhoto = !!IMG.portrait;
@@ -896,6 +904,58 @@ function scene5(t) {
   if (fa > 0) { ctx.fillStyle = `rgba(255,248,235,${eIO(fa)})`; ctx.fillRect(0, 0, W, H); }
 }
 
+/* écran final avec Laura en buste (photo détourée) */
+function endSilhouette(t) {
+  const c = CFG.contact, im = IMG.silhouette;
+  const a = eOut(seg(t, 24.15, 25.0));
+  if (a > 0) {
+    const h = 770, w = im.width * h / im.height, x = 540 - w / 2, y = 262 + (1 - a) * 70;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; spr(SP.warm, 540, 640, 1100, 0.32 * a); ctx.restore();
+    ctx.save(); ctx.globalAlpha = a * 0.9;
+    const g = ctx.createRadialGradient(540, 620, 60, 540, 640, 420);
+    g.addColorStop(0, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 200, W, 900); ctx.restore();
+    ctx.save(); ctx.globalAlpha = a; ctx.drawImage(im, x, y, w, h); ctx.restore();
+    for (let k = 0; k < 6; k++) {
+      const an = k * 1.05 + t * 0.5, rr = 360 + 30 * Math.sin(k * 2);
+      glint(540 + Math.cos(an) * rr, 640 + Math.sin(an) * rr * 0.75, 22 + (k % 3) * 8, a * 0.7 * (0.5 + 0.5 * Math.sin(t * 4 + k * 2)), k);
+    }
+  }
+  revealText(t, [c.nom], { y: 1100, lh: 0, font: '600 72px PF', color: C.navy, start: 24.55, stagger: 0.1 });
+  revealText(t, [c.titre], { y: 1150, lh: 0, font: '400 32px PP', color: C.navy, start: 24.75, stagger: 0.03 });
+  const la = eOut(seg(t, 24.95, 25.6));
+  if (la > 0) {
+    ctx.save(); ctx.globalAlpha = la;
+    if (IMG.logo) { const lh = 58, lw = IMG.logo.width * lh / IMG.logo.height; ctx.drawImage(IMG.logo, 540 - lw / 2, 1170, lw, lh); }
+    else { ctx.font = '600 38px PP'; ctx.fillStyle = C.iadD; ctx.textAlign = 'center'; ctx.fillText(c.reseau, 540, 1212); }
+    ctx.restore();
+  }
+  const ca = eOut(seg(t, 25.3, 26.0));
+  if (ca > 0) {
+    const y0 = 1250 + (1 - ca) * 20;
+    ctx.save(); ctx.globalAlpha = ca;
+    ctx.shadowColor = 'rgba(20,60,100,0.18)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 8;
+    ctx.beginPath(); ctx.roundRect(120, y0, 840, 122, 61); ctx.fillStyle = 'rgba(255,255,255,0.93)'; ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.strokeStyle = 'rgba(201,165,100,0.9)'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = C.navy; ctx.textAlign = 'center'; ctx.font = '500 34px PP';
+    ctx.fillText('Contactez-moi pour découvrir', 540, y0 + 52); ctx.fillText('mes biens disponibles.', 540, y0 + 95);
+    ctx.restore();
+    const u = seg(t, 26.1, 26.9);
+    if (u > 0 && u < 1) {
+      ctx.save(); ctx.beginPath(); ctx.roundRect(120, y0, 840, 122, 61); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+      const x = lerp(0, 1080, eIO(u)), gg = ctx.createLinearGradient(x - 120, 0, x + 120, 0);
+      gg.addColorStop(0, 'rgba(255,240,200,0)'); gg.addColorStop(0.5, 'rgba(255,240,200,0.55)'); gg.addColorStop(1, 'rgba(255,240,200,0)');
+      ctx.fillStyle = gg; ctx.fillRect(x - 120, y0, 240, 122); ctx.restore();
+    }
+  }
+  const lines = [];
+  if (c.tel) lines.push([c.tel, '600 44px PP', C.navy, 46]);
+  if (c.mail) lines.push([c.mail, '400 30px PP', C.navy, 40]);
+  if (c.insta) lines.push([c.insta, '500 30px PP', C.iadD, 40]);
+  let yy = 1428;
+  lines.forEach((l, k) => { revealText(t, [l[0]], { y: yy, lh: 0, font: l[1], color: l[2], start: 25.8 + k * 0.15, stagger: 0.05, rise: 12 }); yy += l[3]; });
+}
+
 /* ============================================================ */
 const BUFX = newCanvas();
 function render(t) {
@@ -926,8 +986,9 @@ async function setup(cfg) {
   IMG.biens = await Promise.all((CFG.biens || []).map(b => loadImg(b.photo)));
   IMG.logo = await loadImg(CFG.logo);
   IMG.portrait = await loadImg(CFG.portrait);
+  IMG.silhouette = await loadImg(CFG.silhouette);
   await Promise.all(['500 40px PF', '600 40px PF', 'italic 500 40px PF', '300 40px PP', '400 40px PP', '500 40px PP', '600 40px PP'].map(f => document.fonts.load(f)));
   await document.fonts.ready;
-  return { biens: IMG.biens.map(x => !!x), logo: !!IMG.logo, portrait: !!IMG.portrait };
+  return { biens: IMG.biens.map(x => !!x), logo: !!IMG.logo, portrait: !!IMG.portrait, silhouette: !!IMG.silhouette };
 }
 window.render = render; window.setup = setup; window.DUREE = DUREE;

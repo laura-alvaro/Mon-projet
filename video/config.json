@@ -1,8 +1,29 @@
 {
   "biens": [
-    {"photo": "photos/bien1.jpg", "commune": "Commune", "type": "Type de bien", "surface": "Surface habitable", "prix": "Prix de vente", "mention": ""},
-    {"photo": "photos/bien2.jpg", "commune": "Commune", "type": "Type de bien", "surface": "Surface habitable", "prix": "Prix de vente", "mention": ""},
-    {"photo": "photos/bien3.jpg", "commune": "Commune", "type": "Type de bien", "surface": "Surface habitable", "prix": "Prix de vente", "mention": ""}
+    {
+      "photo": "photos/bien1.jpg",
+      "commune": "Commune",
+      "type": "Type de bien",
+      "surface": "Surface habitable",
+      "prix": "Prix de vente",
+      "mention": ""
+    },
+    {
+      "photo": "photos/bien2.jpg",
+      "commune": "Commune",
+      "type": "Type de bien",
+      "surface": "Surface habitable",
+      "prix": "Prix de vente",
+      "mention": ""
+    },
+    {
+      "photo": "photos/bien3.jpg",
+      "commune": "Commune",
+      "type": "Type de bien",
+      "surface": "Surface habitable",
+      "prix": "Prix de vente",
+      "mention": ""
+    }
   ],
   "contact": {
     "nom": "Laura Alvaro",
@@ -12,6 +33,7 @@
     "mail": "laura.alvaro@iadfrance.fr",
     "insta": "@laura.alvaro.iadfrance"
   },
-  "logo": null,
-  "portrait": null
+  "logo": "photos/iad_logo_bleu.png",
+  "portrait": "photos/portrait_laura.png",
+  "silhouette": "photos/laura_detouree.png"
 }

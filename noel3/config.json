@@ -1,0 +1,21 @@
+{
+  "sortie": "sortie/noel3_lutin_grincheux_laura_alvaro.mp4",
+  "fps": 30,
+  "duree": 30,
+  "biens": [],
+  "criteres": [],
+  "contact": {
+    "nom": "Laura Alvaro",
+    "titre": "Conseillère indépendante en immobilier",
+    "reseau": "iad France",
+    "zone": [
+      "Hussigny-Godbrange, Longwy,",
+      "Villerupt et alentours"
+    ],
+    "tel": "07 50 40 80 37",
+    "mail": "laura.alvaro@iadfrance.fr",
+    "insta": "@laura.alvaro.iadfrance"
+  },
+  "logo": null,
+  "portrait": null
+}
